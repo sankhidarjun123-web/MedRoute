@@ -72,15 +72,20 @@ function SentAhead({ item }: { item: CaseOut }) {
   }
   return (
     <Card
-      title="Sent ahead to the hospital"
-      hint="So the right team is waiting when the doors open."
+      title={item.status === 'responding' ? 'Ambulance responding to the scene' : 'Sent ahead to the hospital'}
+      hint={item.status === 'responding' ? 'The receiving hospital is selected after patient pickup.' : 'So the right team is waiting when the doors open.'}
       icon={Send}
       tint="sign"
       headingId="sent-ahead-heading"
     >
       <blockquote className="rounded-control bg-surface-2 px-3 py-2.5 text-sm leading-relaxed">{message}</blockquote>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        {item.status !== 'en_route' ? (
+        {item.status === 'responding' ? (
+          <p className="flex items-center gap-1.5 text-sm text-ink-2">
+            <Hourglass className="size-4" aria-hidden />
+            Ambulance responding to the patient
+          </p>
+        ) : item.status !== 'en_route' ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold text-ok">
             <CircleCheck className="size-4" aria-hidden />
             Patient handed over
@@ -239,7 +244,7 @@ export default function CrewView() {
               <AcuityTag acuity={item.assessment.acuity} size="sm" compact />
               {item.id}, {item.category_label.toLowerCase()}
               <span className="text-xs font-medium text-ink-3">
-                {item.status === 'en_route' ? minutes(item.eta_min) : item.status === 'arrived' ? 'arrived' : 'in treatment'}
+                {item.status === 'responding' ? `scene · ${minutes(item.eta_min)}` : item.status === 'en_route' ? minutes(item.eta_min) : item.status === 'arrived' ? 'arrived' : 'in treatment'}
               </span>
             </button>
           )

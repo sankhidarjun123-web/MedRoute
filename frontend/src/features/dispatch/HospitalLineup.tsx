@@ -149,10 +149,10 @@ export function HospitalLineup({ item }: { item: CaseOut }) {
   return (
     <section aria-labelledby="lineup-heading" className="min-w-0">
       <h3 id="lineup-heading" className="text-sm font-bold">
-        Hospitals for {item.id}, best first
+        {item.status === 'responding' ? 'Hospital choice pending' : `Hospitals for ${item.id}, best first`}
       </h3>
       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-ink-2">
-        Minutes until the right care begins:
+        {item.status === 'responding' ? 'Hospitals will be scored when the ambulance reaches the patient.' : 'Minutes until the right care begins:'}
         <span className="flex items-center gap-1">
           <span className="size-2 rounded-full bg-sign" aria-hidden /> drive
         </span>

@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 import { useAction } from '@/api/hooks'
 import type { HospitalOut } from '@/api/types'
 import { Button } from '@/components/ui/Button'
-import { useLive } from '@/store/live'
+import { useIncidents, useLive } from '@/store/live'
 
 interface HospitalActionsProps {
   hospital: HospitalOut
@@ -16,6 +16,9 @@ interface HospitalActionsProps {
 /** The "what if" buttons for one hospital: a rush of patients, a full ICU, closing its doors. */
 export function HospitalActions({ hospital, size = 'sm', short = false }: HospitalActionsProps) {
   const action = useAction()
+  const incidents = useIncidents()
+  const surge = incidents.find((item) => item.kind === 'er_surge' && item.hospital_id === hospital.id)
+  const icuFull = incidents.find((item) => item.kind === 'icu_full' && item.hospital_id === hospital.id)
   const closure = useLive((store) =>
     store.state?.incidents.find((item) => item.kind === 'closure' && item.hospital_id === hospital.id),
   )
@@ -29,25 +32,30 @@ export function HospitalActions({ hospital, size = 'sm', short = false }: Hospit
       <Button
         size={size}
         disabled={action.busy}
+        variant={surge ? 'soft' : 'quiet'}
+        aria-pressed={Boolean(surge)}
         icon={<Users className="size-3.5" aria-hidden />}
-        title="A sudden rush of walk-in patients arrives"
-        onClick={() => incident('er_surge')}
+        title={surge ? 'Clear the simulated rush' : 'A sudden rush of walk-in patients arrives'}
+        onClick={() => surge ? void action.run(() => api.removeIncident(surge.id)) : incident('er_surge')}
       >
-        {short ? 'Rush' : 'Rush of patients'}
+        {surge ? (short ? 'Clear rush' : 'Clear patient rush') : (short ? 'Rush' : 'Rush of patients')}
       </Button>
       <Button
         size={size}
-        disabled={action.busy || hospital.icu_free === 0}
+        disabled={action.busy || !icuFull && hospital.icu_free === 0}
+        variant={icuFull ? 'soft' : 'quiet'}
+        aria-pressed={Boolean(icuFull)}
         icon={<BedDouble className="size-3.5" aria-hidden />}
-        title={hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
-        onClick={() => incident('icu_full')}
+        title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
+        onClick={() => icuFull ? void action.run(() => api.removeIncident(icuFull.id)) : incident('icu_full')}
       >
-        Fill ICU
+        {icuFull ? 'Restore ICU' : short ? 'Fill ICU' : 'Fill ICU beds'}
       </Button>
       {closure ? (
         <Button
           size={size}
           disabled={action.busy}
+          aria-pressed="true"
           icon={<DoorOpen className="size-3.5" aria-hidden />}
           onClick={() => void action.run(() => api.removeIncident(closure.id))}
         >
@@ -58,6 +66,7 @@ export function HospitalActions({ hospital, size = 'sm', short = false }: Hospit
           size={size}
           variant="danger"
           disabled={action.busy}
+          aria-pressed="false"
           icon={<DoorClosed className="size-3.5" aria-hidden />}
           title="Stop accepting ambulances"
           onClick={() => incident('closure')}

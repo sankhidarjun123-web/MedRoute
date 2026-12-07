@@ -1072,6 +1072,7 @@
      "status": {
       "type": "string",
       "enum": [
+       "responding",
        "en_route",
        "arrived",
        "in_care"

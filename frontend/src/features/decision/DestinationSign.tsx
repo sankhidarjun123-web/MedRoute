@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CircleCheck, Hospital, TriangleAlert } from 'lucide-react'
+import { Ambulance, CircleCheck, Hospital, TriangleAlert } from 'lucide-react'
 
 import type { CaseOut } from '@/api/types'
 import { wholeMinutes } from '@/lib/format'
@@ -14,6 +14,7 @@ interface Headline {
 }
 
 function headline(item: CaseOut, total: number): Headline {
+  if (item.status === 'responding') return { value: wholeMinutes(item.eta_min), caption: 'min to patient' }
   if (item.status === 'in_care' && item.minutes_to_care !== null) {
     return { value: item.minutes_to_care, caption: 'min from call to treatment' }
   }
@@ -63,11 +64,11 @@ export function DestinationSign({ item }: DestinationSignProps) {
       {!item.fallback && <Pulse />}
       <div className="relative flex items-start gap-3">
         <span aria-hidden className="icon-tile size-10 bg-white/18">
-          {item.fallback ? <TriangleAlert className="size-5" /> : <Hospital className="size-5" />}
+          {item.status === 'responding' ? <Ambulance className="size-5" /> : item.fallback ? <TriangleAlert className="size-5" /> : <Hospital className="size-5" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold opacity-80">
-            {item.fallback ? 'Closest emergency department' : moving ? 'Take this patient to' : 'Taken to'}
+            {item.status === 'responding' ? 'Ambulance responding to' : item.fallback ? 'Closest emergency department' : moving ? 'Take this patient to' : 'Taken to'}
           </p>
           <p className="display mt-0.5 text-lg leading-[1.15] font-extrabold text-balance">{item.destination_name}</p>
         </div>

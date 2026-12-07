@@ -77,6 +77,7 @@ interface LiveStore {
 
   applyState: (state: StateOut) => void
   applyFrame: (frame: FrameOut) => void
+  applyHospital: (hospital: StateOut['hospitals'][number]) => void
   setConnection: (connection: Connection) => void
   setView: (view: View) => void
   selectCase: (caseId: string | null) => void
@@ -206,6 +207,15 @@ export const useLive = create<LiveStore>((set, get) => ({
     }),
 
   applyFrame: (frame) => set({ clock: frame.clock, ambulances: frame.ambulances }),
+  applyHospital: (hospital) => set((store) => {
+    if (!store.state) return store
+    return {
+      state: {
+        ...store.state,
+        hospitals: store.state.hospitals.map((item) => item.id === hospital.id ? hospital : item),
+      },
+    }
+  }),
   setConnection: (connection) => set({ connection }),
   setView: (view) => set({ view }),
   selectCase: (selectedCaseId) => set(selectedCaseId ? { selectedCaseId, composing: false } : { selectedCaseId }),

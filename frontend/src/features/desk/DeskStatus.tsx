@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { Sparkline } from '@/features/hospitals/Sparkline'
 import { percent } from '@/lib/format'
-import { useIncidents } from '@/store/live'
+import { useIncidents, useLive } from '@/store/live'
 
 const STEADY_CHANGE = 0.03
 
@@ -32,16 +32,25 @@ function Row({ label, note, children }: { label: string; note?: string; children
 export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
   const incidents = useIncidents()
   const action = useAction()
-  const role = readPortalUser()?.role
-  const isHospitalStaff = role === 'hospital'
+  const portalUser = readPortalUser()
+  const role = portalUser?.role
+  const canManageHospital = role === 'hospital' || role === 'doctor'
   const here = incidents.filter((incident) => incident.hospital_id === hospital.id)
   const closure = here.find((incident) => incident.kind === 'closure')
+  const surge = here.find((incident) => incident.kind === 'er_surge')
+  const icuFull = here.find((incident) => incident.kind === 'icu_full')
   const change = hospital.forecast_load - hospital.reported_load
   const Trend = change > STEADY_CHANGE ? ArrowUpRight : change < -STEADY_CHANGE ? ArrowDownRight : Minus
 
+  const updateStatus = (body: { accepting?: boolean; capability?: string; capability_available?: boolean }) =>
+    action.run(async () => {
+      const updated = await api.updateHospitalStatus(body)
+      useLive.getState().applyHospital(updated)
+    })
+
   const setAccepting = (accepting: boolean): void => {
-    if (isHospitalStaff) {
-      void action.run(() => api.updateHospitalStatus({ accepting }))
+    if (canManageHospital) {
+      void updateStatus({ accepting })
       return
     }
     if (accepting && closure) void action.run(() => api.removeIncident(closure.id))
@@ -49,8 +58,8 @@ export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
   }
 
   const setService = (capability: string, working: boolean): void => {
-    if (isHospitalStaff) {
-      void action.run(() => api.updateHospitalStatus({ capability, capability_available: working }))
+    if (canManageHospital) {
+      void updateStatus({ capability, capability_available: working })
       return
     }
     const outage = here.find((incident) => incident.kind === 'outage' && incident.capability === capability)
@@ -73,7 +82,7 @@ export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
           <Switch
             label="Accepting ambulances"
             checked={hospital.accepting}
-            disabled={action.busy || !isHospitalStaff && (role === 'doctor')}
+            disabled={action.busy}
             onChange={setAccepting}
             onText="Accepting"
             offText="Not accepting"
@@ -84,7 +93,7 @@ export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
             <Switch
               label={service.label}
               checked={service.available}
-              disabled={action.busy || role === 'doctor'}
+              disabled={action.busy}
               onChange={(working) => setService(service.key, working)}
               onText="Working"
               offText="Out of action"
@@ -96,22 +105,26 @@ export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
         )}
       </ul>
 
-      {!isHospitalStaff && <div className="mt-3 flex flex-wrap gap-2">
+      {!canManageHospital && <div className="mt-3 flex flex-wrap gap-2">
         <Button
           disabled={action.busy}
+          variant={surge ? 'soft' : 'quiet'}
+          aria-pressed={Boolean(surge)}
           icon={<Users className="size-4" aria-hidden />}
-          title="A sudden rush of walk-in patients arrives"
-          onClick={() => void action.run(() => api.addIncident({ kind: 'er_surge', hospital_id: hospital.id }))}
+          title={surge ? 'Clear the simulated rush' : 'A sudden rush of walk-in patients arrives'}
+          onClick={() => void action.run(() => surge ? api.removeIncident(surge.id) : api.addIncident({ kind: 'er_surge', hospital_id: hospital.id }))}
         >
-          Report a rush of patients
+          {surge ? 'Clear patient rush' : 'Report a rush of patients'}
         </Button>
         <Button
-          disabled={action.busy || hospital.icu_free === 0}
+          disabled={action.busy || !icuFull && hospital.icu_free === 0}
+          variant={icuFull ? 'soft' : 'quiet'}
+          aria-pressed={Boolean(icuFull)}
           icon={<BedDouble className="size-4" aria-hidden />}
-          title={hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
-          onClick={() => void action.run(() => api.addIncident({ kind: 'icu_full', hospital_id: hospital.id }))}
+          title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
+          onClick={() => void action.run(() => icuFull ? api.removeIncident(icuFull.id) : api.addIncident({ kind: 'icu_full', hospital_id: hospital.id }))}
         >
-          Report the ICU as full
+          {icuFull ? 'Restore ICU beds' : 'Report the ICU as full'}
         </Button>
       </div>}
 

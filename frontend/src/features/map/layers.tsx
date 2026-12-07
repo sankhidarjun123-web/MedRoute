@@ -208,7 +208,7 @@ export function RouteLayer() {
     }),
   )
   const originMarker = useMemo(() => originIcon(), [])
-  const moving = cases.filter((item) => item.status === 'en_route' && item.route.length > 1)
+  const moving = cases.filter((item) => (item.status === 'en_route' || item.status === 'responding') && item.route.length > 1)
 
   return (
     <>
@@ -226,7 +226,7 @@ export function RouteLayer() {
             // Keyed by destination so a reroute draws a fresh line.
             <Fragment key={`${item.id}-${item.destination_id}`}>
               {/* The road not taken: the way to the nearest hospital. */}
-              {notTaken.length > 1 && item.baseline.nearest_id !== item.destination_id && (
+              {item.status === 'en_route' && notTaken.length > 1 && item.baseline.nearest_id !== item.destination_id && (
                 <Polyline positions={notTaken} pathOptions={NOT_TAKEN} interactive={false} />
               )}
               <Polyline positions={ahead} pathOptions={ROUTE_GLOW} interactive={false} />
@@ -284,7 +284,20 @@ interface CaseAmbulanceProps {
 }
 
 function CaseAmbulance({ id, acuity, position, selected, onSelect }: CaseAmbulanceProps) {
-  const icon = useMemo(() => ambulanceIcon(id, acuity, selected), [id, acuity, selected])
+  const route = useCases().find((item) => item.id === id)?.route ?? []
+  const ahead = route.length > 1 ? routeAhead(route, position) : []
+  let heading = 0
+  if (ahead.length > 1) {
+    const [lat1, lon1] = ahead[0]
+    const [lat2, lon2] = ahead[1]
+    const toRad = Math.PI / 180
+    const y = Math.sin((lon2 - lon1) * toRad) * Math.cos(lat2 * toRad)
+    const x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+      Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos((lon2 - lon1) * toRad)
+    // The ambulance drawing faces east; geographic bearings are measured clockwise from north.
+    heading = Math.atan2(y, x) / toRad - 90
+  }
+  const icon = useMemo(() => ambulanceIcon(id, acuity, selected, heading), [id, acuity, selected, heading])
   // The position changes several times a second; the click handler should not be re-bound each time.
   const handlers = useMemo(() => ({ click: onSelect }), [id]) // eslint-disable-line react-hooks/exhaustive-deps
   return (

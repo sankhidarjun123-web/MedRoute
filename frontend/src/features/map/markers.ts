@@ -79,14 +79,14 @@ const AMBULANCE_GLYPH = `<svg viewBox="0 0 24 24" width="62%" height="62%" aria-
   </svg>`
 
 /** An ambulance carrying one of our patients: a bright beacon with the case number above it. */
-export function ambulanceIcon(caseId: string, acuity: number, selected: boolean): L.DivIcon {
+export function ambulanceIcon(caseId: string, acuity: number, selected: boolean, heading = 0): L.DivIcon {
   const size = selected ? 32 : 26
   const tag = acuityStyle(acuity)
   return L.divIcon({
     className: 'bare glide',
     html: `<div style="position:relative;width:${size}px;height:${size}px">
         <span style="position:absolute;inset:0;border-radius:50%;background:var(--route);animation:beacon 1.6s ease-out infinite"></span>
-        <span style="position:absolute;inset:0;border-radius:50%;background:var(--route);border:2.5px solid #ffffff;display:grid;place-items:center;box-shadow:0 3px 10px rgb(18 26 47 / 0.35)">${AMBULANCE_GLYPH}</span>
+        <span style="position:absolute;inset:0;border-radius:50%;background:var(--route);border:2.5px solid #ffffff;display:grid;place-items:center;box-shadow:0 3px 10px rgb(18 26 47 / 0.35)"><span style="display:grid;place-items:center;transform:rotate(${heading}deg)">${AMBULANCE_GLYPH}</span></span>
         <span style="position:absolute;left:50%;bottom:${size + 5}px;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:stretch;border-radius:7px;overflow:hidden;font-size:11.5px;font-weight:800;line-height:1;box-shadow:0 3px 10px rgb(18 26 47 / 0.3)">
           <span style="padding:4px 5px;background:${tag.color};color:${tag.ink}">${Math.round(acuity)}</span>
           <span style="padding:4px 7px;background:#121a2f;color:#fff">${escapeHtml(caseId)}</span>

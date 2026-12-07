@@ -62,7 +62,10 @@ export interface OurRun {
 /** Where the real patient is in their journey. */
 export function ourRun(item: CaseOut, elapsed: number): OurRun {
   if (item.status === 'in_care' && item.minutes_to_care !== null) {
-    return { at: item.minutes_to_care, finish: item.minutes_to_care, done: true }
+    const pickup = [...item.decisions].reverse().find((decision) => decision.kind === 'dispatch')
+    const response = pickup ? pickup.minute - item.created_minute : 0
+    const afterPickup = Math.max(0, item.minutes_to_care - response)
+    return { at: afterPickup, finish: afterPickup, done: true }
   }
   const destination = item.candidates.find((candidate) => candidate.is_destination)
   const stillToGo = item.status === 'en_route' ? (destination?.total_min ?? item.eta_min) : 1

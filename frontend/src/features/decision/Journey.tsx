@@ -7,6 +7,7 @@ interface JourneyProps {
 }
 
 const DOT: Record<string, string> = {
+  pickup: 'bg-brand',
   dispatch: 'bg-brand',
   reroute: 'bg-warn',
   replan: 'bg-ink-3',
@@ -18,6 +19,7 @@ const DOT: Record<string, string> = {
 }
 
 const KIND_LABELS: Record<string, string> = {
+  pickup: 'Patient picked up',
   dispatch: 'Sent',
   reroute: 'Rerouted',
   replan: 'New route',

@@ -4,6 +4,7 @@ import type {
   CaseOut,
   ChatTurn,
   Envelope,
+  HospitalOut,
   IncidentIn,
   LogOut,
   MetaOut,
@@ -100,7 +101,7 @@ export const api = {
   ambulanceProfile: (): Promise<{ resource_id: string; status: string; notes: string }> => request('/api/portal/ambulance/profile'),
   updateAmbulanceProfile: (body: { status: 'available' | 'on_duty' | 'maintenance'; notes: string }) =>
     request('/api/portal/ambulance/profile', { method: 'PUT', body: JSON.stringify(body) }),
-  updateHospitalStatus: (body: { accepting?: boolean; capability?: string; capability_available?: boolean }) =>
+  updateHospitalStatus: (body: { accepting?: boolean; capability?: string; capability_available?: boolean }): Promise<HospitalOut> =>
     request('/api/portal/hospital/status', { method: 'PUT', body: JSON.stringify(body) }),
   meta: (): Promise<MetaOut> => request('/api/meta'),
   state: (): Promise<StateOut> => request('/api/state'),

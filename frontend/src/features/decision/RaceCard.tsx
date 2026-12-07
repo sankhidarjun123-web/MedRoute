@@ -14,7 +14,7 @@ const NOTE =
   'The lower lane never happens. It is worked out from the comparison made when the ambulance set off, and played on the same clock.'
 
 function ourLine(item: CaseOut, done: boolean, finish: number): string {
-  if (done) return `In treatment ${wholeMinutes(finish)} min after the call`
+  if (done) return `In treatment ${wholeMinutes(item.minutes_to_care ?? finish)} min after the call`
   if (item.status === 'arrived') return 'At the hospital, waiting for a treatment bay'
   return `On the road, ${minutes(item.eta_min)} from the hospital`
 }
@@ -81,7 +81,8 @@ function Lane({ label, line, at, finish, done, ghost = false, stalls = [] }: Lan
  * had under "drive to the nearest hospital", on the same clock.
  */
 export function RaceCard({ item }: RaceCardProps) {
-  const elapsed = useElapsed(item.created_minute)
+  const pickup = [...item.decisions].reverse().find((decision) => decision.kind === 'dispatch')
+  const elapsed = useElapsed(pickup?.minute ?? item.created_minute)
   const { baseline } = item
 
   if (baseline.nearest_is_choice) {

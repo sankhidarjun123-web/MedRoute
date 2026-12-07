@@ -26,6 +26,8 @@ class Narrator:
         if self._model is None:
             return
         for case in self._live.cases.values():
+            if case.recommendation is None or case.explanation is None:
+                continue
             # The generation is part of the key because case numbers restart after a reset.
             key = (self._live.generation, case.id, case.narrative_version)
             if case.narrative is None and key not in self._requested:
@@ -36,6 +38,8 @@ class Narrator:
 
     async def _reword(self, case: LiveCase) -> None:
         if self._model is None:
+            return
+        if case.recommendation is None or case.explanation is None:
             return
         generation = self._live.generation
         chosen = self._live.hospitals[case.recommendation.chosen.hospital_id].name

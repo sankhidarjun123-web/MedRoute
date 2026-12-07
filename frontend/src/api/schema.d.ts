@@ -504,7 +504,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "en_route" | "arrived" | "in_care";
+            status: "responding" | "en_route" | "arrived" | "in_care";
             /** Created Minute */
             created_minute: number;
             /** Created Clock */

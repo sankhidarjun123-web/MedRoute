@@ -7,6 +7,7 @@ import { minutes } from '@/lib/format'
 import { useCases, useLive } from '@/store/live'
 
 function progress(item: CaseOut): string {
+  if (item.status === 'responding') return `ambulance to scene · ${minutes(item.eta_min)}`
   if (item.status === 'en_route') return minutes(item.eta_min)
   return item.status === 'arrived' ? 'arrived' : 'in care'
 }

@@ -13,6 +13,7 @@ from app.routing.trip import Trip
 from app.sim.streams import Emergency
 
 EN_ROUTE = "en_route"
+RESPONDING = "responding"
 ARRIVED = "arrived"
 IN_CARE = "in_care"
 
@@ -28,7 +29,7 @@ class Decision:
     """One entry in a case's decision log."""
 
     minute: int
-    kind: str  # dispatch | reroute | replan | override | ready | declined | arrival | care
+    kind: str  # dispatch | pickup | reroute | replan | override | ready | declined | arrival | care
     hospital_id: str
     text: str
 
@@ -73,8 +74,8 @@ class LiveCase:
     created_minute: int
     status: str
     trip: Trip
-    recommendation: Recommendation
-    explanation: Explanation
+    recommendation: Recommendation | None
+    explanation: Explanation | None
     decisions: tuple[Decision, ...]
     review: RerouteDecision | None = None  # the latest "should we switch?" check
     reroutes: int = 0

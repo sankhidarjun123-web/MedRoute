@@ -138,7 +138,7 @@ function FollowCase({ active, city }: { active: boolean; city: LatLngBoundsExpre
   const generation = useLive((store) => store.state?.generation ?? 0)
   // Case numbers start again after "Start over", so the generation is part of the key.
   const journey =
-    item && item.status === 'en_route' ? `${generation}:${item.id}:${item.destination_id}` : null
+    item && (item.status === 'en_route' || item.status === 'responding') ? `${generation}:${item.id}:${item.destination_id}:${item.status}` : null
   const shown = useRef<string | null>(null)
   useEffect(() => {
     // The recentre button: show the journey again, or the whole city if there is none.

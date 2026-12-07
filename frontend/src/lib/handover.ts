@@ -42,7 +42,8 @@ export function handoverMessage(item: CaseOut): string {
   ]
   if (must.length > 0) lines.push(`Needs: ${must.join(', ')}.`)
   if (may.length > 0) lines.push(`May need: ${may.join(', ')}.`)
-  if (item.status === 'en_route') lines.push(`Arriving in about ${minutes(item.eta_min)}.`)
+  if (item.status === 'responding') lines.push('The ambulance is responding to the patient; a receiving hospital will be selected at pickup.')
+  else if (item.status === 'en_route') lines.push(`Arriving in about ${minutes(item.eta_min)}.`)
   return lines.join(' ')
 }
 
@@ -51,8 +52,10 @@ export function handoverMessage(item: CaseOut): string {
  * really is a sequence: each step can only happen after the one before it.
  */
 export function tripSteps(item: CaseOut): TripStep[] {
+  const responding = item.status === 'responding'
   const moving = item.status === 'en_route'
-  const arrived = item.status !== 'en_route'
+  const onRoad = moving || responding
+  const arrived = item.status === 'arrived' || item.status === 'in_care'
   const inCare = item.status === 'in_care'
   const changes = item.decisions.filter((decision) => decision.kind === 'reroute' || decision.kind === 'override').length
   return [
@@ -60,25 +63,27 @@ export function tripSteps(item: CaseOut): TripStep[] {
     {
       key: 'chosen',
       label: 'Hospital chosen',
-      detail: changes > 0 ? `${item.destination_name}, after ${changes === 1 ? 'a change' : `${changes} changes`} of plan` : item.destination_name,
-      state: 'done',
+      detail: responding ? 'After the ambulance reaches the patient' : changes > 0 ? `${item.destination_name}, after ${changes === 1 ? 'a change' : `${changes} changes`} of plan` : item.destination_name,
+      state: responding ? 'next' : 'done',
     },
     {
       key: 'alerted',
       label: 'Hospital told who is coming',
       // The message has gone, so this step is done; whether the hospital answered is the detail.
-      detail: arrived
+      detail: responding
+        ? 'Waiting for the patient to be reached'
+        : arrived
         ? 'Patient handed over'
         : item.hospital_ready
           ? 'The hospital confirmed it is ready'
           : 'Sent. Waiting for the hospital to confirm',
-      state: 'done',
+      state: responding ? 'next' : 'done',
     },
     {
       key: 'driving',
       label: 'On the way',
-      detail: moving ? `${minutes(item.eta_min)} to go` : `${item.minutes_to_arrival ?? 0} min on the road`,
-      state: moving ? 'now' : 'done',
+      detail: responding ? `${minutes(item.eta_min)} to the patient` : moving ? `${minutes(item.eta_min)} to go` : `${item.minutes_to_arrival ?? 0} min on the road`,
+      state: onRoad ? 'now' : 'done',
     },
     {
       key: 'arrived',

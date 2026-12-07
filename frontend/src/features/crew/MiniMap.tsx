@@ -68,20 +68,22 @@ export function MiniMap({ item }: { item: CaseOut }) {
   const roads = useRoads()
   const hospitals = useHospitals()
   const destination = hospitals.find((hospital) => hospital.id === item.destination_id)
+  const responding = item.status === 'responding'
   const position = useLive(
     useShallow((store): LatLon => {
       const ambulance = store.ambulances.find((candidate) => candidate.id === item.id)
       return ambulance ? [ambulance.lat, ambulance.lon] : item.position
     }),
   )
-  const end: LatLon = destination ? [destination.lat, destination.lon] : item.position
+  const start: LatLon = responding && destination ? [destination.lat, destination.lon] : item.origin
+  const end: LatLon = responding ? item.origin : destination ? [destination.lat, destination.lon] : item.position
   const showNearest = !item.baseline.nearest_is_choice && item.baseline.route.length > 1 && item.status === 'en_route'
 
   // The frame is fixed for a journey, so the streets are worked out once, not every frame.
   // A re-planned route adds a decision, so the count is part of what makes a journey.
   const journey = `${item.id}:${item.destination_id}:${item.status}:${item.decisions.length}`
   const frame = useMemo(
-    () => frameAround([item.origin, end, ...item.route, ...(showNearest ? item.baseline.route : [])]),
+    () => frameAround([start, end, ...item.route, ...(showNearest ? item.baseline.route : [])]),
     [journey], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const streets = useMemo(() => {
@@ -94,8 +96,8 @@ export function MiniMap({ item }: { item: CaseOut }) {
     return { major: visible(roads.data.major), medium: visible(roads.data.medium) }
   }, [roads.data, frame])
 
-  const ahead = item.status === 'en_route' ? routeAhead(item.route, position) : []
-  const [startX, startY] = project(frame, item.origin)
+  const ahead = item.status === 'en_route' || responding ? routeAhead(item.route, position) : []
+  const [startX, startY] = project(frame, start)
   const [endX, endY] = project(frame, end)
   const [nowX, nowY] = project(frame, position)
   const labelLeft = endX > WIDTH - 150
@@ -103,7 +105,7 @@ export function MiniMap({ item }: { item: CaseOut }) {
   return (
     <svg
       role="img"
-      aria-label={`Route from the patient to ${item.destination_name}`}
+      aria-label={responding ? `Ambulance route from ${destination?.name ?? 'nearby hospital'} to the patient` : `Route from the patient to ${item.destination_name}`}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       className="block aspect-[32/15] w-full rounded-[1rem] bg-[var(--map-bg)]"
     >
@@ -139,7 +141,7 @@ export function MiniMap({ item }: { item: CaseOut }) {
         </text>
       </g>
 
-      {item.status === 'en_route' && (
+      {(item.status === 'en_route' || responding) && (
         <g transform={`translate(${nowX} ${nowY})`}>
           <circle r="13" fill="var(--route)" opacity="0.22" />
           <circle r="7.5" fill="var(--route)" stroke="#fff" strokeWidth="3" />

@@ -13,7 +13,7 @@ import numpy as np
 
 from app.domain.models import Category, Consciousness, Patient, Vitals
 from app.live import interventions
-from app.live.state import EN_ROUTE, LiveCase
+from app.live.state import EN_ROUTE, RESPONDING, LiveCase
 from app.live.world import LiveWorld
 
 NEEDED = "cath_lab"
@@ -68,27 +68,23 @@ class GuidedDemo:
 
     @property
     def active(self) -> bool:
-        return bool(self._steps)
+        return self._case_id is not None
 
     def start(self) -> LiveCase:
         live = self._live
         live.reset()
         lat, lon = pick_origin(live)
         case = live.create_case(DEMO_PATIENT, lat, lon)
-        nearest = live.hospitals[case.recommendation.nearest_id].name
+        source = live.city.hospitals[case.trip.hospital_index].name
         live.emit(
             "demo",
             "info",
             "Guided demo, step 1 of 3: emergency call",
-            f"A 58-year-old with crushing chest pain. The closest hospital is {nearest}.",
+            f"A 58-year-old with crushing chest pain. An ambulance is responding from {source}; destination selection follows pickup.",
             case.id,
         )
-        drive = case.trip.remaining_min
         self._case_id = case.id
-        self._steps = [
-            (live.minute + max(2, round(drive * JAM_AT)), "jam"),
-            (live.minute + max(4, round(drive * CLOSURE_AT)), "closure"),
-        ]
+        self._steps = []
         return case
 
     def cancel(self) -> None:
@@ -97,9 +93,23 @@ class GuidedDemo:
 
     def _on_minute(self) -> None:
         live = self._live
-        if not self._steps or self._case_id not in live.cases:
+        if self._case_id is None or self._case_id not in live.cases:
             self._steps = []
+            self._case_id = None
             return
+        case = live.cases[self._case_id]
+        if case.status == RESPONDING:
+            return
+        if case.status != EN_ROUTE:
+            self._steps = []
+            self._case_id = None
+            return
+        if not self._steps:
+            drive = case.trip.remaining_min
+            self._steps = [
+                (live.minute + max(2, round(drive * JAM_AT)), "jam"),
+                (live.minute + max(4, round(drive * CLOSURE_AT)), "closure"),
+            ]
         while self._steps and self._steps[0][0] <= live.minute:
             _, step = self._steps.pop(0)
             case = live.cases[self._case_id]

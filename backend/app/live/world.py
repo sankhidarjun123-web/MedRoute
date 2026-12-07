@@ -27,8 +27,11 @@ from app.domain.triage import rule_assessment
 from app.live.state import (
     ARRIVED,
     EN_ROUTE,
+    ER_SURGE,
+    ICU_FULL,
     IN_CARE,
     OUTAGE,
+    RESPONDING,
     BackgroundAmbulance,
     Decision,
     LiveCase,
@@ -39,7 +42,7 @@ from app.ml.forecast import Forecaster
 from app.ml.severity import SeverityModel
 from app.routing.traffic import Incident
 from app.routing.travel import TravelTimes
-from app.routing.trip import redirect, start_trip
+from app.routing.trip import redirect, start_trip, start_trip_from_hospital
 from app.sim.dispatch import DispatchBoard, Leg, build_views
 from app.sim.streams import Emergency, generate_streams
 from app.sim.world import World
@@ -257,30 +260,16 @@ class LiveWorld:
     # ---------------------------------------------------------------- cases
 
     def create_case(self, patient: Patient, lat: float, lon: float) -> LiveCase:
-        """A new emergency: assess the patient, choose a hospital and send the ambulance."""
+        """Dispatch a nearby hospital ambulance to the scene; choose a destination at pickup."""
         node = self.city.graph.nearest_node(lat, lon)
         assessment = self.severity.assess(patient)
         needs = self.table.needs_for(patient.category, assessment.acuity)
         number = self._next_case
         self._next_case += 1
 
-        recommendation = recommend(
-            needs,
-            assessment.acuity,
-            self.views_from(node, exclude=number),
-            self._between,
-            self.params,
-            self.minute,
-        )
-        chosen = recommendation.chosen.hospital_id
-        trip = start_trip(self._tables, node, self._index[chosen])
-        explanation = explain(recommendation, self.hospitals, needs, self.table)
-        nearest_id = recommendation.nearest_id
-        nearest = recommendation.candidate(nearest_id)
-        nearest_route: tuple[tuple[float, float], ...] = ()
-        if nearest_id != chosen:
-            ghost = start_trip(self._tables, node, self._index[nearest_id])
-            nearest_route = tuple(ghost.polyline(self.city.graph))
+        source_index = int(self._tables.from_minutes[:, node].argmin())
+        source = self.city.hospitals[source_index]
+        trip = start_trip_from_hospital(self._tables, source_index, node)
         case = LiveCase(
             id=f"C-{number:03d}",
             number=number,
@@ -290,30 +279,32 @@ class LiveWorld:
             needs=needs,
             origin=(float(self.city.graph.lat[node]), float(self.city.graph.lon[node])),
             created_minute=self.minute,
-            status=EN_ROUTE,
+            status=RESPONDING,
             trip=trip,
-            recommendation=recommendation,
-            explanation=explanation,
+            recommendation=None,
+            explanation=None,
             decisions=(),
             narrative_version=1,
-            nearest_id=nearest_id,
-            nearest_care_min=recommendation.nearest_care_min,
-            planned_care_min=recommendation.chosen.total_min,
-            nearest_route=nearest_route,
-            nearest_drive_min=nearest.travel_min if nearest else 0.0,
-            nearest_transfer=bool(nearest and not nearest.feasible and not recommendation.fallback),
+            nearest_id=source.id,
         )
         self.cases[case.id] = case
-        self._post(number, trip.hospital_index, trip.remaining_min, case.needs_icu_bed)
         self.emit(
             "case",
             "info",
-            f"{case.id} dispatched to {self.hospitals[chosen].name}",
-            explanation.headline,
+            f"{case.id}: ambulance dispatched from {source.name}",
+            f"An ambulance is on its way to the patient. Hospital choice will be made at the scene.",
             case.id,
-            chosen,
+            source.id,
         )
-        return self._log(case, Decision(self.minute, "dispatch", chosen, explanation.headline))
+        return self._log(
+            case,
+            Decision(
+                self.minute,
+                "dispatch",
+                source.id,
+                f"Ambulance dispatched from {source.name} to the scene.",
+            ),
+        )
 
     def override(self, case_id: str, hospital_id: str) -> LiveCase:
         """The crew chooses a different hospital. The system respects it from then on."""
@@ -459,6 +450,9 @@ class LiveWorld:
             self._review(case)
 
     def _arrive(self, case: LiveCase) -> None:
+        if case.status == RESPONDING:
+            self._pick_up(case)
+            return
         index = case.trip.hospital_index
         hospital = self.city.hospitals[index]
         self.board.delivered(case.number, self.minute)
@@ -489,6 +483,52 @@ class LiveWorld:
                 self.minute, "arrival", hospital.id, f"Arrived at {hospital.name} after {took} min."
             ),
         )
+
+    def _pick_up(self, case: LiveCase) -> None:
+        """Score hospitals when the ambulance reaches the patient, then start transport."""
+        node = self.city.graph.nearest_node(*case.origin)
+        recommendation = recommend(
+            case.needs,
+            case.assessment.acuity,
+            self.views_from(node, exclude=case.number),
+            self._between,
+            self.params,
+            self.minute,
+        )
+        chosen = recommendation.chosen.hospital_id
+        trip = start_trip(self._tables, node, self._index[chosen])
+        explanation = explain(recommendation, self.hospitals, case.needs, self.table)
+        nearest_id = recommendation.nearest_id
+        nearest = recommendation.candidate(nearest_id)
+        nearest_route: tuple[tuple[float, float], ...] = ()
+        if nearest_id != chosen:
+            nearest_trip = start_trip(self._tables, node, self._index[nearest_id])
+            nearest_route = tuple(nearest_trip.polyline(self.city.graph))
+        updated = replace(
+            case,
+            status=EN_ROUTE,
+            trip=trip,
+            recommendation=recommendation,
+            explanation=explanation,
+            nearest_id=nearest_id,
+            nearest_care_min=recommendation.nearest_care_min,
+            planned_care_min=recommendation.chosen.total_min,
+            nearest_route=nearest_route,
+            nearest_drive_min=nearest.travel_min if nearest else 0.0,
+            nearest_transfer=bool(nearest and not nearest.feasible and not recommendation.fallback),
+            narrative_version=case.narrative_version + 1,
+        )
+        self.cases[case.id] = updated
+        self._post(case.number, trip.hospital_index, trip.remaining_min, case.needs_icu_bed)
+        self.emit(
+            "case",
+            "info",
+            f"{case.id} picked up; heading to {self.hospitals[chosen].name}",
+            explanation.headline,
+            case.id,
+            chosen,
+        )
+        self._log(updated, Decision(self.minute, "pickup", chosen, explanation.headline))
 
     def _treatment_minutes(self, case: LiveCase) -> int:
         return round(self.params.treatment.mean_minutes_by_acuity[case.assessment.acuity - 1])
@@ -584,7 +624,7 @@ class LiveWorld:
         for key, ambulance in self.background.items():
             self.background[key] = replace(ambulance, trip=ambulance.trip.advanced(minutes))
         for case in self.cases.values():
-            if case.status == EN_ROUTE:
+            if case.status in (RESPONDING, EN_ROUTE):
                 self.cases[case.id] = replace(case, trip=case.trip.advanced(minutes))
         self._fraction += minutes
         ticked = False
@@ -628,8 +668,13 @@ class LiveWorld:
                     "a background ambulance arriving", self._arrive_background, key, ambulance
                 )
         for case in list(self.cases.values()):
-            if case.status == EN_ROUTE and case.trip.arrived:
-                self._guarded(f"{case.id} arriving", self._arrive, case)
+            if case.status in (RESPONDING, EN_ROUTE) and case.trip.arrived:
+                action = (
+                    "arriving at the patient"
+                    if case.status == RESPONDING
+                    else "arriving at hospital"
+                )
+                self._guarded(f"{case.id} {action}", self._arrive, case)
         for case in list(self.cases.values()):
             self._guarded(f"re-checking {case.id}", self._review, case)
 
@@ -649,6 +694,10 @@ class LiveWorld:
     def _expire_incidents(self, now: int) -> None:
         for incident in list(self.incidents.values()):
             if incident.ends_minute is not None and incident.ends_minute <= now:
+                if incident.kind in (ER_SURGE, ICU_FULL) and incident.hospital_id:
+                    self.world.clear_incident_effects(
+                        self.city.hospital_index(incident.hospital_id), incident.id
+                    )
                 del self.incidents[incident.id]
                 self._jams.pop(incident.id, None)
                 self.emit(

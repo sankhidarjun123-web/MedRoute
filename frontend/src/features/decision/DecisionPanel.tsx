@@ -21,6 +21,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 ]
 
 function statusLine(item: CaseOut): string {
+  if (item.status === 'responding') return `Ambulance on the way to the patient, arriving in ${minutes(item.eta_min)}`
   if (item.status === 'en_route') return `On the way, arriving in ${minutes(item.eta_min)}`
   if (item.status === 'arrived') return `Arrived ${item.arrived_clock?.split(' ')[1] ?? ''}, waiting for a treatment bay`
   return `In treatment since ${item.minutes_to_care ?? 0} min after the call`
@@ -45,6 +46,14 @@ function HoldNote({ review }: { review: ReviewOut }) {
 function Why({ item }: { item: CaseOut }) {
   const { explanation, assessment } = item
   const [open, setOpen] = useState(false)
+  if (item.status === 'responding') {
+    return (
+      <section aria-labelledby="why-heading">
+        <h3 id="why-heading" className="text-sm font-bold">Hospital choice pending</h3>
+        <p className="mt-2 text-sm leading-relaxed">The ambulance will assess hospital options when it reaches the patient.</p>
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="why-heading">
       <h3 id="why-heading" className="text-sm font-bold">
@@ -126,7 +135,7 @@ function Summary({ item }: { item: CaseOut }) {
           The crew chose this hospital. The system will only step in if it stops accepting ambulances.
         </p>
       )}
-      <RaceCard item={item} />
+      {item.status !== 'responding' && <RaceCard item={item} />}
       {moving && item.review && <HoldNote review={item.review} />}
       <div className="pt-1">
         <Why item={item} />

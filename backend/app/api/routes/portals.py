@@ -17,7 +17,7 @@ from app.live import interventions
 
 router = APIRouter(prefix="/api/portal", tags=["role dashboards"])
 Svc = Annotated[Services, Depends(get_services)]
-HospitalUser = Annotated[Principal, Depends(require_role("hospital"))]
+HospitalUser = Annotated[Principal, Depends(require_role("hospital", "doctor"))]
 AmbulanceUser = Annotated[Principal, Depends(require_role("ambulance"))]
 
 

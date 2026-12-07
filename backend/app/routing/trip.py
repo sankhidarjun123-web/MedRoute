@@ -94,6 +94,13 @@ def start_trip(tables: TravelTables, node: int, hospital_index: int) -> Trip:
     )
 
 
+def start_trip_from_hospital(tables: TravelTables, hospital_index: int, node: int) -> Trip:
+    """A response trip from a hospital base to the road node nearest the patient."""
+    path = tables.path_from_hospital(hospital_index, node)
+    remaining = tuple(float(tables.from_minutes[hospital_index, junction]) for junction in path)
+    return Trip(hospital_index=hospital_index, nodes=tuple(path), to_go=remaining)
+
+
 def redirect(trip: Trip, tables: TravelTables, hospital_index: int) -> Trip:
     """Re-plan a moving trip: finish the current road segment, then take the fastest
     route to `hospital_index` under the given travel tables.

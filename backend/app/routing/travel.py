@@ -33,6 +33,8 @@ class TravelTables:
     minutes: np.ndarray  # [hospital, node]
     next_hop: np.ndarray  # [hospital, node]
     hospital_nodes: tuple[int, ...]
+    from_minutes: np.ndarray  # [hospital, node]
+    from_predecessor: np.ndarray  # [hospital, node]
 
     def to_hospital(self, node: int, hospital_index: int) -> float:
         return float(self.minutes[hospital_index, node])
@@ -53,6 +55,19 @@ class TravelTables:
             route.append(following)
         return route
 
+    def path_from_hospital(self, hospital_index: int, node: int) -> list[int]:
+        """Junctions on the fastest route from a hospital to any road node."""
+        if not np.isfinite(self.from_minutes[hospital_index, node]):
+            raise ValueError(f"no route from hospital {hospital_index} to node {node}")
+        predecessors = self.from_predecessor[hospital_index]
+        reverse = [int(node)]
+        while reverse[-1] != self.hospital_nodes[hospital_index]:
+            previous = int(predecessors[reverse[-1]])
+            if previous == NO_NEXT_HOP:
+                raise ValueError(f"route to node {node} breaks at node {reverse[-1]}")
+            reverse.append(previous)
+        return list(reversed(reverse))
+
 
 def build_tables(
     graph: RoadGraph, hospital_nodes: Sequence[int], minutes_per_edge: np.ndarray
@@ -65,8 +80,18 @@ def build_tables(
     minutes, next_hop = dijkstra(
         reversed_roads, directed=True, indices=list(hospital_nodes), return_predecessors=True
     )
+    forward_roads = csr_matrix(
+        (minutes_per_edge, (graph.edge_from, graph.edge_to)), shape=(size, size)
+    )
+    from_minutes, from_predecessor = dijkstra(
+        forward_roads, directed=True, indices=list(hospital_nodes), return_predecessors=True
+    )
     return TravelTables(
-        minutes=minutes, next_hop=next_hop, hospital_nodes=tuple(int(n) for n in hospital_nodes)
+        minutes=minutes,
+        next_hop=next_hop,
+        hospital_nodes=tuple(int(n) for n in hospital_nodes),
+        from_minutes=from_minutes,
+        from_predecessor=from_predecessor,
     )
 
 

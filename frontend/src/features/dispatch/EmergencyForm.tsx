@@ -160,7 +160,7 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
       <h2 id="new-emergency" className="text-xl font-extrabold">
         New emergency
       </h2>
-      <p className="mt-0.5 text-xs text-ink-3">Pick a patient, mark where they are, send the ambulance.</p>
+      <p className="mt-0.5 text-xs text-ink-3">Mark where they are. A nearby ambulance responds, then MedRoute chooses the hospital at pickup.</p>
 
       <form onSubmit={(event) => void submit(event)} noValidate className="mt-3.5 space-y-4">
         <Step number={1} title="Who is the patient?" done={parsed.ok}>

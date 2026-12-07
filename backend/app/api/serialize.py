@@ -30,7 +30,7 @@ from app.domain.models import Assessment, Patient, er_load, icu_free
 from app.domain.requirements import ICU_BED, Needs, RequirementTable
 from app.domain.rerouting import HOLD_SMALL_GAIN, HOLD_TOO_CLOSE
 from app.domain.scoring import NOT_ACCEPTING, Candidate
-from app.live.state import EN_ROUTE, LiveCase, LiveEvent, LiveIncident
+from app.live.state import EN_ROUTE, RESPONDING, LiveCase, LiveEvent, LiveIncident
 from app.live.world import BACKGROUND_KEY_OFFSET, LiveWorld
 from app.ml.forecast import ForecastInput
 from app.sim.dispatch import LOOK_BACK_MINUTES
@@ -105,6 +105,8 @@ def ruled_out_labels(candidate: Candidate, table: RequirementTable) -> list[str]
 
 def candidates_out(case: LiveCase, live: LiveWorld) -> list[CandidateOut]:
     recommendation = case.recommendation
+    if recommendation is None:
+        return []
     destination = live.city.hospitals[case.trip.hospital_index].id
     return [
         CandidateOut(
@@ -144,6 +146,8 @@ def review_out(case: LiveCase, live: LiveWorld) -> ReviewOut | None:
     review = case.review
     if review is None or review.reason not in (HOLD_SMALL_GAIN, HOLD_TOO_CLOSE):
         return None
+    if case.recommendation is None:
+        return None
     better = case.recommendation.chosen.hospital_id
     return ReviewOut(
         reason=review.reason,
@@ -155,8 +159,24 @@ def review_out(case: LiveCase, live: LiveWorld) -> ReviewOut | None:
 
 
 def baseline_out(case: LiveCase, live: LiveWorld) -> BaselineOut:
+    if case.recommendation is None:
+        station = live.city.hospitals[case.trip.hospital_index]
+        return BaselineOut(
+            nearest_id=station.id,
+            nearest_name=station.name,
+            nearest_is_choice=True,
+            nearest_care_min=0.0,
+            planned_care_min=0.0,
+            saved_min=0.0,
+            why_not=[],
+            nearest_drive_min=0.0,
+            nearest_transfer=False,
+            transfer_delay_min=live.params.transfer.delay_minutes,
+            route=[],
+        )
     nearest_id = case.nearest_id or case.recommendation.nearest_id
-    destination_at_dispatch = case.decisions[0].hospital_id if case.decisions else nearest_id
+    initial_choice = next((decision for decision in case.decisions if decision.kind == "pickup"), None)
+    destination_at_dispatch = initial_choice.hospital_id if initial_choice else nearest_id
     same = nearest_id == destination_at_dispatch
     why: list[str] = []
     nearest = case.recommendation.candidate(nearest_id)
@@ -180,9 +200,26 @@ def baseline_out(case: LiveCase, live: LiveWorld) -> BaselineOut:
 
 
 def case_out(case: LiveCase, live: LiveWorld) -> CaseOut:
+    moving = case.status in (RESPONDING, EN_ROUTE)
     destination = live.city.hospitals[case.trip.hospital_index]
-    moving = case.status == EN_ROUTE
+    responding = case.status == RESPONDING
     graph = live.city.graph
+    if responding:
+        explanation_out = ExplanationOut(
+            headline="Ambulance responding to the patient; hospital selection happens at pickup.",
+            reasons=[],
+            cautions=[],
+            narrative=case.narrative,
+        )
+    else:
+        explanation = case.explanation
+        assert explanation is not None
+        explanation_out = ExplanationOut(
+            headline=explanation.headline,
+            reasons=list(explanation.reasons),
+            cautions=list(explanation.cautions),
+            narrative=case.narrative,
+        )
     return CaseOut(
         id=case.id,
         status=case.status,  # type: ignore[arg-type]
@@ -195,16 +232,11 @@ def case_out(case: LiveCase, live: LiveWorld) -> CaseOut:
         origin=case.origin,
         position=case.trip.position(graph) if moving else (destination.lat, destination.lon),
         destination_id=destination.id,
-        destination_name=destination.name,
+        destination_name="Patient location" if responding else destination.name,
         eta_min=round(case.trip.remaining_min, 1) if moving else 0.0,
         route=case.trip.polyline(graph) if moving else [],
-        candidates=candidates_out(case, live),
-        explanation=ExplanationOut(
-            headline=case.explanation.headline,
-            reasons=list(case.explanation.reasons),
-            cautions=list(case.explanation.cautions),
-            narrative=case.narrative,
-        ),
+        candidates=[] if responding else candidates_out(case, live),
+        explanation=explanation_out,
         baseline=baseline_out(case, live),
         review=review_out(case, live) if moving else None,
         decisions=[
@@ -220,7 +252,7 @@ def case_out(case: LiveCase, live: LiveWorld) -> CaseOut:
         ],
         reroutes=case.reroutes,
         overridden=case.overridden,
-        fallback=case.recommendation.fallback,
+        fallback=case.recommendation.fallback if case.recommendation is not None else False,
         hospital_ready=moving and case.ready_at == destination.id,
         declined_by=[live.hospitals[h].name for h in sorted(case.declined)],
         arrived_clock=clock_label(case.arrived_minute) if case.arrived_minute is not None else None,
@@ -289,7 +321,7 @@ def ambulances_out(live: LiveWorld) -> list[AmbulanceOut]:
     graph, hospitals = live.city.graph, live.city.hospitals
     result = []
     for case in live.cases.values():
-        if case.status != EN_ROUTE:
+        if case.status not in (RESPONDING, EN_ROUTE):
             continue
         lat, lon = case.trip.position(graph)
         result.append(

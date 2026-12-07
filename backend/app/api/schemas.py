@@ -193,7 +193,7 @@ class BaselineOut(BaseModel):
 
 class CaseOut(BaseModel):
     id: str
-    status: Literal["en_route", "arrived", "in_care"]
+    status: Literal["responding", "en_route", "arrived", "in_care"]
     created_minute: int
     created_clock: str
     patient: PatientIn

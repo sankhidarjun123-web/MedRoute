@@ -91,6 +91,8 @@ def built_in_reply(message: str, case_id: str | None, tools: AssistantTools) -> 
 
     if _has(text, "compare", "top two", "second", "next best", "versus", " vs"):
         live_case = tools.find_case(case_id)
+        if live_case.recommendation is None:
+            return "The ambulance is still responding. Hospital options will be scored at pickup."
         feasible = [c for c in live_case.recommendation.candidates if c.feasible][:2]
         if len(feasible) < 2:
             return (

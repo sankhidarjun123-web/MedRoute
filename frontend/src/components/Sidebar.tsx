@@ -68,7 +68,7 @@ export function Sidebar({ role = 'dispatcher', username = 'Operations' }: { role
   const theme = useLive((store) => store.theme)
   const toggleTheme = useLive((store) => store.toggleTheme)
   const setWelcomeOpen = useLive((store) => store.setWelcomeOpen)
-  const onTheRoad = useCases().filter((item) => item.status === 'en_route').length
+  const onTheRoad = useCases().filter((item) => item.status === 'en_route' || item.status === 'responding').length
   const allowed = role === 'patient' ? ['dispatch', 'hospitals']
     : role === 'hospital' ? ['desk', 'hospitals']
       : role === 'doctor' ? ['desk']

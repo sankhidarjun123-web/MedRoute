@@ -144,6 +144,21 @@ class AssistantTools:
     def _get_case(self, case_id: str) -> dict:
         live, case = self._live, self.find_case(case_id)
         patient = case.patient
+        if case.recommendation is None or case.explanation is None:
+            source = live.city.hospitals[case.trip.hospital_index]
+            return {
+                "id": case.id,
+                "status": case.status,
+                "patient": f"{patient.age}-year-old {'man' if patient.sex == 'M' else 'woman'}",
+                "emergency": live.table.category_label(patient.category),
+                "urgency": f"{case.assessment.acuity} ({ACUITY_LABELS[case.assessment.acuity]})",
+                "destination": f"patient scene (ambulance responding from {source.name})",
+                "minutes_to_arrival": round(case.trip.remaining_min),
+                "closest_hospital": source.name,
+                "explanation": ["Hospital selection will happen when the ambulance reaches the patient."],
+                "decision_log": [f"{clock_label(d.minute)}: {d.text}" for d in case.decisions],
+                "reroutes": case.reroutes,
+            }
         return {
             "id": case.id,
             "status": case.status,
@@ -164,6 +179,8 @@ class AssistantTools:
 
     def _compare_hospitals(self, case_id: str, hospital_a: str, hospital_b: str) -> dict:
         case = self.find_case(case_id)
+        if case.recommendation is None:
+            raise ValueError("Hospital comparison is available after the ambulance reaches the patient.")
         result = {}
         for label, text in (("a", hospital_a), ("b", hospital_b)):
             candidate = case.recommendation.candidate(self.find_hospital_id(text))

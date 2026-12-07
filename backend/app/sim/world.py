@@ -36,6 +36,7 @@ class World:
         self._walkin_next = [0] * len(self.hospitals)
         self._icu_next = [0] * len(self.hospitals)
         self._started: dict[Hashable, int] = {}
+        self._incident_keys: dict[str, set[Hashable]] = {}
         # history[h, m] is the state at the START of minute m (index 0 is the initial state).
         self._history = np.zeros((len(self.hospitals), streams.minutes + 1, 3), dtype=np.int16)
         self._accepting = np.ones((len(self.hospitals), streams.minutes + 1), dtype=bool)
@@ -109,8 +110,10 @@ class World:
         """An ambulance patient joins the emergency-department queue this minute."""
         self._sims[hospital_index].add_patient(self.minute, acuity, treatment_min, key)
 
-    def take_icu_bed(self, hospital_index: int, stay_min: int) -> bool:
-        return self._sims[hospital_index].take_icu_bed(self.minute, stay_min)
+    def take_icu_bed(
+        self, hospital_index: int, stay_min: int, key: Hashable | None = None
+    ) -> bool:
+        return self._sims[hospital_index].take_icu_bed(self.minute, stay_min, key)
 
     def treatment_started(self, key: Hashable) -> int | None:
         """The minute a tracked patient reached a treatment bay, if they have."""
@@ -122,19 +125,40 @@ class World:
         self._sims[hospital_index].accepting = accepting
         self._accepting[hospital_index, self.minute] = accepting
 
-    def add_walkins(self, hospital_index: int, acuities: Sequence[int], treatment_min: int) -> None:
+    def add_walkins(
+        self,
+        hospital_index: int,
+        acuities: Sequence[int],
+        treatment_min: int,
+        incident_id: str | None = None,
+    ) -> None:
         """A sudden rush of patients at one hospital."""
-        for acuity in acuities:
-            self._sims[hospital_index].add_patient(self.minute, acuity, treatment_min)
+        for position, acuity in enumerate(acuities):
+            key = f"{incident_id}:{position}" if incident_id is not None else None
+            self._sims[hospital_index].add_patient(self.minute, acuity, treatment_min, key)
+            if incident_id is not None:
+                self._incident_keys.setdefault(incident_id, set()).add(key)
         self._record(self.minute)
 
-    def fill_icu(self, hospital_index: int, stay_min: int) -> int:
+    def fill_icu(self, hospital_index: int, stay_min: int, incident_id: str | None = None) -> int:
         """Occupy every free ICU bed. Returns how many were filled."""
         filled = 0
-        while self._sims[hospital_index].take_icu_bed(self.minute, stay_min):
+        while self._sims[hospital_index].icu_free > 0:
+            key = f"{incident_id}:{filled}" if incident_id is not None else None
+            if not self._sims[hospital_index].take_icu_bed(self.minute, stay_min, key):
+                break
+            if incident_id is not None:
+                self._incident_keys.setdefault(incident_id, set()).add(key)
             filled += 1
         self._record(self.minute)
         return filled
+
+    def clear_incident_effects(self, hospital_index: int, incident_id: str) -> None:
+        keys = self._incident_keys.pop(incident_id, set())
+        self._sims[hospital_index].cancel(keys)
+        for key in keys:
+            self._started.pop(key, None)
+        self._record(self.minute)
 
     # ------------------------------------------------------------ looking
 

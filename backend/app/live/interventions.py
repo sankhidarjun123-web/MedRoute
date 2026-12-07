@@ -92,7 +92,16 @@ def er_surge(live: LiveWorld, hospital_id: str) -> LiveEvent:
     hospital = live.hospitals[hospital_id]
     count = round(hospital.er_bays * SURGE_SHARE_OF_BAYS)
     acuities = [3 if i % 2 == 0 else 4 for i in range(count)]
-    live.world.add_walkins(index, acuities, SURGE_TREATMENT_MINUTES)
+    incident_id = live.next_incident_id()
+    live.world.add_walkins(index, acuities, SURGE_TREATMENT_MINUTES, incident_id)
+    live.incidents[incident_id] = LiveIncident(
+        id=incident_id,
+        kind=ER_SURGE,
+        label=f"Rush at {hospital.name}",
+        started_minute=live.minute,
+        ends_minute=live.minute + SURGE_TREATMENT_MINUTES + 180,
+        hospital_id=hospital_id,
+    )
     event = live.emit(
         "incident",
         "warn",
@@ -108,7 +117,17 @@ def fill_icu(live: LiveWorld, hospital_id: str) -> LiveEvent:
     """Every remaining ICU bed at one hospital is taken."""
     index = _hospital_index(live, hospital_id)
     hospital = live.hospitals[hospital_id]
-    filled = live.world.fill_icu(index, FILLED_ICU_STAY_MINUTES)
+    incident_id = live.next_incident_id()
+    filled = live.world.fill_icu(index, FILLED_ICU_STAY_MINUTES, incident_id)
+    if filled:
+        live.incidents[incident_id] = LiveIncident(
+            id=incident_id,
+            kind=ICU_FULL,
+            label=f"ICU full at {hospital.name}",
+            started_minute=live.minute,
+            ends_minute=live.minute + FILLED_ICU_STAY_MINUTES,
+            hospital_id=hospital_id,
+        )
     event = live.emit(
         "incident",
         "warn",
@@ -224,6 +243,10 @@ def clear_incident(live: LiveWorld, incident_id: str) -> None:
     if incident.kind == OUTAGE and incident.hospital_id and incident.capability:
         set_capability(live, incident.hospital_id, incident.capability, True)
         return
+    if incident.kind in (ER_SURGE, ICU_FULL) and incident.hospital_id:
+        live.world.clear_incident_effects(
+            live.city.hospital_index(incident.hospital_id), incident_id
+        )
     del live.incidents[incident_id]
     live._jams.pop(incident_id, None)
     live.emit("incident", "good", f"{incident.label} cleared")
