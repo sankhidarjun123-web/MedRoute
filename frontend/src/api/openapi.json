@@ -1,0 +1,2892 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "MedRoute AI",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_HealthOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/meta": {
+   "get": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Meta",
+    "operationId": "meta_api_meta_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_MetaOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/roads": {
+   "get": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Roads",
+    "operationId": "roads_api_roads_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_RoadsOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/log": {
+   "get": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Decision Log",
+    "operationId": "decision_log_api_log_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_LogOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/evidence": {
+   "get": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Evidence",
+    "description": "The experiment results and model accuracy figures, as written by the training\nand experiment scripts. A part that has not been generated yet is null.",
+    "operationId": "evidence_api_evidence_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_dict_str__Any__"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/assistant": {
+   "post": {
+    "tags": [
+     "info"
+    ],
+    "summary": "Ask Assistant",
+    "operationId": "ask_assistant_api_assistant_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistantIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_AssistantOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/state": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Get State",
+    "operationId": "get_state_api_state_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/stream": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Stream",
+    "description": "Server-sent events: a full \"state\" first, then \"frame\" and \"state\" updates.",
+    "operationId": "stream_api_stream_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preview": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Preview",
+    "description": "Assess a patient as the form is filled in, without creating a case.",
+    "operationId": "preview_api_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatientIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_PreviewOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/cases": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Create Case",
+    "operationId": "create_case_api_cases_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_CaseOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/cases/{case_id}": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Get Case",
+    "operationId": "get_case_api_cases__case_id__get",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_CaseOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/cases/{case_id}/override": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Override",
+    "operationId": "override_api_cases__case_id__override_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_CaseOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/cases/{case_id}/handover": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Handover",
+    "description": "The destination hospital confirms it is ready, or says it cannot take the patient.",
+    "operationId": "handover_api_cases__case_id__handover_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HandoverIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_CaseOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/clock": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Set Clock",
+    "operationId": "set_clock_api_sim_clock_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClockIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/delay": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Set Delay",
+    "operationId": "set_delay_api_sim_delay_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DelayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/reset": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Reset",
+    "operationId": "reset_api_sim_reset_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/demo": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Start Demo",
+    "description": "Reset the world and play the scripted three-step emergency.",
+    "operationId": "start_demo_api_sim_demo_post",
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_CaseOut_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/incidents": {
+   "post": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Add Incident",
+    "operationId": "add_incident_api_sim_incidents_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IncidentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/incidents/{incident_id}": {
+   "delete": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Remove Incident",
+    "operationId": "remove_incident_api_sim_incidents__incident_id__delete",
+    "parameters": [
+     {
+      "name": "incident_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Incident Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Envelope_StateOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AmbulanceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "case",
+       "background"
+      ],
+      "title": "Kind"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lon": {
+      "type": "number",
+      "title": "Lon"
+     },
+     "destination_id": {
+      "type": "string",
+      "title": "Destination Id"
+     },
+     "eta_min": {
+      "type": "number",
+      "title": "Eta Min"
+     },
+     "acuity": {
+      "type": "integer",
+      "title": "Acuity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "lat",
+     "lon",
+     "destination_id",
+     "eta_min",
+     "acuity"
+    ],
+    "title": "AmbulanceOut"
+   },
+   "AssessmentOut": {
+    "properties": {
+     "acuity": {
+      "type": "integer",
+      "title": "Acuity"
+     },
+     "acuity_label": {
+      "type": "string",
+      "title": "Acuity Label"
+     },
+     "news2": {
+      "type": "integer",
+      "title": "News2"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "model",
+       "rules"
+      ],
+      "title": "Source"
+     },
+     "rule_acuity": {
+      "type": "integer",
+      "title": "Rule Acuity"
+     },
+     "red_flags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Red Flags"
+     },
+     "probabilities": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Probabilities"
+     },
+     "factors": {
+      "items": {
+       "$ref": "#/components/schemas/FactorOut"
+      },
+      "type": "array",
+      "title": "Factors"
+     }
+    },
+    "type": "object",
+    "required": [
+     "acuity",
+     "acuity_label",
+     "news2",
+     "source",
+     "rule_acuity",
+     "red_flags",
+     "probabilities",
+     "factors"
+    ],
+    "title": "AssessmentOut"
+   },
+   "AssistantIn": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Message"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/ChatTurn"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "History"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "message"
+    ],
+    "title": "AssistantIn"
+   },
+   "AssistantOut": {
+    "properties": {
+     "reply": {
+      "type": "string",
+      "title": "Reply"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "gemini",
+       "built-in"
+      ],
+      "title": "Source"
+     },
+     "suggestions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Suggestions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reply",
+     "source",
+     "suggestions"
+    ],
+    "title": "AssistantOut"
+   },
+   "BaselineOut": {
+    "properties": {
+     "nearest_id": {
+      "type": "string",
+      "title": "Nearest Id"
+     },
+     "nearest_name": {
+      "type": "string",
+      "title": "Nearest Name"
+     },
+     "nearest_is_choice": {
+      "type": "boolean",
+      "title": "Nearest Is Choice"
+     },
+     "nearest_care_min": {
+      "type": "number",
+      "title": "Nearest Care Min"
+     },
+     "planned_care_min": {
+      "type": "number",
+      "title": "Planned Care Min"
+     },
+     "saved_min": {
+      "type": "number",
+      "title": "Saved Min"
+     },
+     "why_not": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Why Not"
+     },
+     "nearest_drive_min": {
+      "type": "number",
+      "title": "Nearest Drive Min"
+     },
+     "nearest_transfer": {
+      "type": "boolean",
+      "title": "Nearest Transfer"
+     },
+     "transfer_delay_min": {
+      "type": "number",
+      "title": "Transfer Delay Min"
+     },
+     "route": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Route"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nearest_id",
+     "nearest_name",
+     "nearest_is_choice",
+     "nearest_care_min",
+     "planned_care_min",
+     "saved_min",
+     "why_not",
+     "nearest_drive_min",
+     "nearest_transfer",
+     "transfer_delay_min",
+     "route"
+    ],
+    "title": "BaselineOut",
+    "description": "What would have happened by simply driving to the nearest hospital."
+   },
+   "CandidateOut": {
+    "properties": {
+     "hospital_id": {
+      "type": "string",
+      "title": "Hospital Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "feasible": {
+      "type": "boolean",
+      "title": "Feasible"
+     },
+     "excluded_because": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Excluded Because"
+     },
+     "travel_min": {
+      "type": "number",
+      "title": "Travel Min"
+     },
+     "wait_min": {
+      "type": "number",
+      "title": "Wait Min"
+     },
+     "risk_min": {
+      "type": "number",
+      "title": "Risk Min"
+     },
+     "total_min": {
+      "type": "number",
+      "title": "Total Min"
+     },
+     "current_load": {
+      "type": "number",
+      "title": "Current Load"
+     },
+     "load_at_arrival": {
+      "type": "number",
+      "title": "Load At Arrival"
+     },
+     "icu_free": {
+      "type": "integer",
+      "title": "Icu Free"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/RiskOut"
+      },
+      "type": "array",
+      "title": "Risks"
+     },
+     "is_destination": {
+      "type": "boolean",
+      "title": "Is Destination"
+     },
+     "is_nearest": {
+      "type": "boolean",
+      "title": "Is Nearest"
+     },
+     "is_best": {
+      "type": "boolean",
+      "title": "Is Best"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hospital_id",
+     "name",
+     "rank",
+     "feasible",
+     "excluded_because",
+     "travel_min",
+     "wait_min",
+     "risk_min",
+     "total_min",
+     "current_load",
+     "load_at_arrival",
+     "icu_free",
+     "risks",
+     "is_destination",
+     "is_nearest",
+     "is_best"
+    ],
+    "title": "CandidateOut"
+   },
+   "CapabilityOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available",
+      "default": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "CapabilityOut"
+   },
+   "CaseCreate": {
+    "properties": {
+     "patient": {
+      "$ref": "#/components/schemas/PatientIn"
+     },
+     "lat": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat"
+     },
+     "lon": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient",
+     "lat",
+     "lon"
+    ],
+    "title": "CaseCreate"
+   },
+   "CaseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "en_route",
+       "arrived",
+       "in_care"
+      ],
+      "title": "Status"
+     },
+     "created_minute": {
+      "type": "integer",
+      "title": "Created Minute"
+     },
+     "created_clock": {
+      "type": "string",
+      "title": "Created Clock"
+     },
+     "patient": {
+      "$ref": "#/components/schemas/PatientIn"
+     },
+     "category_label": {
+      "type": "string",
+      "title": "Category Label"
+     },
+     "assessment": {
+      "$ref": "#/components/schemas/AssessmentOut"
+     },
+     "needs": {
+      "items": {
+       "$ref": "#/components/schemas/NeedOut"
+      },
+      "type": "array",
+      "title": "Needs"
+     },
+     "origin": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Origin"
+     },
+     "position": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Position"
+     },
+     "destination_id": {
+      "type": "string",
+      "title": "Destination Id"
+     },
+     "destination_name": {
+      "type": "string",
+      "title": "Destination Name"
+     },
+     "eta_min": {
+      "type": "number",
+      "title": "Eta Min"
+     },
+     "route": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Route"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateOut"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "explanation": {
+      "$ref": "#/components/schemas/ExplanationOut"
+     },
+     "baseline": {
+      "$ref": "#/components/schemas/BaselineOut"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/DecisionOut"
+      },
+      "type": "array",
+      "title": "Decisions"
+     },
+     "reroutes": {
+      "type": "integer",
+      "title": "Reroutes"
+     },
+     "overridden": {
+      "type": "boolean",
+      "title": "Overridden"
+     },
+     "fallback": {
+      "type": "boolean",
+      "title": "Fallback"
+     },
+     "hospital_ready": {
+      "type": "boolean",
+      "title": "Hospital Ready"
+     },
+     "declined_by": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Declined By"
+     },
+     "arrived_clock": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Arrived Clock"
+     },
+     "minutes_to_arrival": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes To Arrival"
+     },
+     "minutes_to_care": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes To Care"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "created_minute",
+     "created_clock",
+     "patient",
+     "category_label",
+     "assessment",
+     "needs",
+     "origin",
+     "position",
+     "destination_id",
+     "destination_name",
+     "eta_min",
+     "route",
+     "candidates",
+     "explanation",
+     "baseline",
+     "review",
+     "decisions",
+     "reroutes",
+     "overridden",
+     "fallback",
+     "hospital_ready",
+     "declined_by",
+     "arrived_clock",
+     "minutes_to_arrival",
+     "minutes_to_care"
+    ],
+    "title": "CaseOut"
+   },
+   "Category": {
+    "type": "string",
+    "enum": [
+     "cardiac",
+     "stroke",
+     "trauma",
+     "respiratory",
+     "obstetric",
+     "paediatric",
+     "burn",
+     "general"
+    ],
+    "title": "Category",
+    "description": "The kind of emergency, chosen by the ambulance crew."
+   },
+   "CategoryOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "CategoryOut"
+   },
+   "ChatTurn": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "assistant"
+      ],
+      "title": "Role"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "role",
+     "text"
+    ],
+    "title": "ChatTurn"
+   },
+   "ClockIn": {
+    "properties": {
+     "running": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Running"
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 20.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Speed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "ClockIn"
+   },
+   "ClockOut": {
+    "properties": {
+     "minute": {
+      "type": "number",
+      "title": "Minute"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "running": {
+      "type": "boolean",
+      "title": "Running"
+     },
+     "speed": {
+      "type": "number",
+      "title": "Speed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "minute",
+     "label",
+     "running",
+     "speed"
+    ],
+    "title": "ClockOut"
+   },
+   "Consciousness": {
+    "type": "string",
+    "enum": [
+     "alert",
+     "confused",
+     "voice",
+     "pain",
+     "unresponsive"
+    ],
+    "title": "Consciousness",
+    "description": "Level of consciousness on the ACVPU scale used by NEWS2."
+   },
+   "DecisionOut": {
+    "properties": {
+     "minute": {
+      "type": "integer",
+      "title": "Minute"
+     },
+     "clock": {
+      "type": "string",
+      "title": "Clock"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "hospital_id": {
+      "type": "string",
+      "title": "Hospital Id"
+     },
+     "hospital_name": {
+      "type": "string",
+      "title": "Hospital Name"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "minute",
+     "clock",
+     "kind",
+     "hospital_id",
+     "hospital_name",
+     "text"
+    ],
+    "title": "DecisionOut"
+   },
+   "DelayIn": {
+    "properties": {
+     "minutes": {
+      "type": "integer",
+      "maximum": 60.0,
+      "minimum": 0.0,
+      "title": "Minutes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "minutes"
+    ],
+    "title": "DelayIn"
+   },
+   "Envelope_AssistantOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AssistantOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[AssistantOut]"
+   },
+   "Envelope_CaseOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CaseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[CaseOut]"
+   },
+   "Envelope_HealthOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HealthOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[HealthOut]"
+   },
+   "Envelope_LogOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LogOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[LogOut]"
+   },
+   "Envelope_MetaOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MetaOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[MetaOut]"
+   },
+   "Envelope_PreviewOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PreviewOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[PreviewOut]"
+   },
+   "Envelope_RoadsOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RoadsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[RoadsOut]"
+   },
+   "Envelope_StateOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StateOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[StateOut]"
+   },
+   "Envelope_dict_str__Any__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Envelope[dict[str, Any]]"
+   },
+   "EventOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "minute": {
+      "type": "integer",
+      "title": "Minute"
+     },
+     "clock": {
+      "type": "string",
+      "title": "Clock"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "tone": {
+      "type": "string",
+      "enum": [
+       "info",
+       "good",
+       "warn"
+      ],
+      "title": "Tone"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "hospital_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hospital Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "minute",
+     "clock",
+     "kind",
+     "tone",
+     "title",
+     "detail",
+     "case_id",
+     "hospital_id"
+    ],
+    "title": "EventOut"
+   },
+   "ExplanationOut": {
+    "properties": {
+     "headline": {
+      "type": "string",
+      "title": "Headline"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "cautions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cautions"
+     },
+     "narrative": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narrative"
+     }
+    },
+    "type": "object",
+    "required": [
+     "headline",
+     "reasons",
+     "cautions",
+     "narrative"
+    ],
+    "title": "ExplanationOut"
+   },
+   "FactorOut": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "impact": {
+      "type": "number",
+      "title": "Impact"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "impact"
+    ],
+    "title": "FactorOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HandoverIn": {
+    "properties": {
+     "hospital_id": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Hospital Id"
+     },
+     "answer": {
+      "type": "string",
+      "enum": [
+       "ready",
+       "cannot_take"
+      ],
+      "title": "Answer"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "hospital_id",
+     "answer"
+    ],
+    "title": "HandoverIn",
+    "description": "A hospital's answer about one ambulance that is heading to it."
+   },
+   "HealthOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "const": "ok",
+      "title": "Status"
+     },
+     "clock": {
+      "type": "string",
+      "title": "Clock"
+     },
+     "hospitals": {
+      "type": "integer",
+      "title": "Hospitals"
+     },
+     "severity_source": {
+      "type": "string",
+      "title": "Severity Source"
+     },
+     "forecaster": {
+      "type": "string",
+      "title": "Forecaster"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "clock",
+     "hospitals",
+     "severity_source",
+     "forecaster"
+    ],
+    "title": "HealthOut"
+   },
+   "HospitalOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lon": {
+      "type": "number",
+      "title": "Lon"
+     },
+     "er_bays": {
+      "type": "integer",
+      "title": "Er Bays"
+     },
+     "icu_beds": {
+      "type": "integer",
+      "title": "Icu Beds"
+     },
+     "capabilities": {
+      "items": {
+       "$ref": "#/components/schemas/CapabilityOut"
+      },
+      "type": "array",
+      "title": "Capabilities"
+     },
+     "load": {
+      "type": "number",
+      "title": "Load"
+     },
+     "reported_load": {
+      "type": "number",
+      "title": "Reported Load"
+     },
+     "forecast_load": {
+      "type": "number",
+      "title": "Forecast Load"
+     },
+     "occupied": {
+      "type": "integer",
+      "title": "Occupied"
+     },
+     "waiting": {
+      "type": "integer",
+      "title": "Waiting"
+     },
+     "icu_free": {
+      "type": "integer",
+      "title": "Icu Free"
+     },
+     "accepting": {
+      "type": "boolean",
+      "title": "Accepting"
+     },
+     "inbound": {
+      "type": "integer",
+      "title": "Inbound"
+     },
+     "trend": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Trend"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "lat",
+     "lon",
+     "er_bays",
+     "icu_beds",
+     "capabilities",
+     "load",
+     "reported_load",
+     "forecast_load",
+     "occupied",
+     "waiting",
+     "icu_free",
+     "accepting",
+     "inbound",
+     "trend"
+    ],
+    "title": "HospitalOut"
+   },
+   "IncidentIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "traffic_jam",
+       "er_surge",
+       "closure",
+       "icu_full",
+       "outage"
+      ],
+      "title": "Kind"
+     },
+     "hospital_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hospital Id"
+     },
+     "capability": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capability"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lon": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lon"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "IncidentIn"
+   },
+   "IncidentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "started_clock": {
+      "type": "string",
+      "title": "Started Clock"
+     },
+     "minutes_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes Left"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lon": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lon"
+     },
+     "radius_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Radius M"
+     },
+     "hospital_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hospital Id"
+     },
+     "capability": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capability"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "label",
+     "started_clock",
+     "minutes_left",
+     "lat",
+     "lon",
+     "radius_m",
+     "hospital_id"
+    ],
+    "title": "IncidentOut"
+   },
+   "LogEntryOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "recorded_at": {
+      "type": "string",
+      "title": "Recorded At"
+     },
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     },
+     "clock": {
+      "type": "string",
+      "title": "Clock"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "hospital_name": {
+      "type": "string",
+      "title": "Hospital Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "acuity": {
+      "type": "integer",
+      "title": "Acuity"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "recorded_at",
+     "case_id",
+     "clock",
+     "kind",
+     "hospital_name",
+     "category",
+     "acuity",
+     "text"
+    ],
+    "title": "LogEntryOut"
+   },
+   "LogOut": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/LogEntryOut"
+      },
+      "type": "array",
+      "title": "Entries"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "entries"
+    ],
+    "title": "LogOut"
+   },
+   "MetaOut": {
+    "properties": {
+     "city": {
+      "type": "string",
+      "title": "City"
+     },
+     "centre": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Centre"
+     },
+     "bounds": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Bounds"
+     },
+     "radius_m": {
+      "type": "number",
+      "title": "Radius M"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/CategoryOut"
+      },
+      "type": "array",
+      "title": "Categories"
+     },
+     "presets": {
+      "items": {
+       "$ref": "#/components/schemas/PresetOut"
+      },
+      "type": "array",
+      "title": "Presets"
+     },
+     "acuity_labels": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Acuity Labels"
+     },
+     "severity_source": {
+      "type": "string",
+      "title": "Severity Source"
+     },
+     "forecaster": {
+      "type": "string",
+      "title": "Forecaster"
+     },
+     "assistant": {
+      "type": "string",
+      "enum": [
+       "gemini",
+       "built-in"
+      ],
+      "title": "Assistant"
+     },
+     "speeds": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Speeds"
+     },
+     "disclaimer": {
+      "type": "string",
+      "title": "Disclaimer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "city",
+     "centre",
+     "bounds",
+     "radius_m",
+     "categories",
+     "presets",
+     "acuity_labels",
+     "severity_source",
+     "forecaster",
+     "assistant",
+     "speeds",
+     "disclaimer"
+    ],
+    "title": "MetaOut"
+   },
+   "NeedOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "chance": {
+      "type": "number",
+      "title": "Chance"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "chance"
+    ],
+    "title": "NeedOut"
+   },
+   "OverrideIn": {
+    "properties": {
+     "hospital_id": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Hospital Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "hospital_id"
+    ],
+    "title": "OverrideIn"
+   },
+   "PatientIn": {
+    "properties": {
+     "age": {
+      "type": "integer",
+      "maximum": 120.0,
+      "minimum": 0.0,
+      "title": "Age"
+     },
+     "sex": {
+      "type": "string",
+      "enum": [
+       "F",
+       "M"
+      ],
+      "title": "Sex"
+     },
+     "category": {
+      "$ref": "#/components/schemas/Category"
+     },
+     "vitals": {
+      "$ref": "#/components/schemas/VitalsIn"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "age",
+     "sex",
+     "category",
+     "vitals"
+    ],
+    "title": "PatientIn"
+   },
+   "PresetOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "patient": {
+      "$ref": "#/components/schemas/PatientIn"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "description",
+     "patient"
+    ],
+    "title": "PresetOut"
+   },
+   "PreviewOut": {
+    "properties": {
+     "assessment": {
+      "$ref": "#/components/schemas/AssessmentOut"
+     },
+     "needs": {
+      "items": {
+       "$ref": "#/components/schemas/NeedOut"
+      },
+      "type": "array",
+      "title": "Needs"
+     },
+     "category_label": {
+      "type": "string",
+      "title": "Category Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "assessment",
+     "needs",
+     "category_label"
+    ],
+    "title": "PreviewOut"
+   },
+   "ReviewOut": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "better_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better Id"
+     },
+     "better_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better Name"
+     },
+     "gain_min": {
+      "type": "number",
+      "title": "Gain Min"
+     },
+     "threshold_min": {
+      "type": "number",
+      "title": "Threshold Min"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "better_id",
+     "better_name",
+     "gain_min",
+     "threshold_min"
+    ],
+    "title": "ReviewOut",
+    "description": "The latest check on whether a moving ambulance should change destination."
+   },
+   "RiskOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "need_chance": {
+      "type": "number",
+      "title": "Need Chance"
+     },
+     "unavailable_chance": {
+      "type": "number",
+      "title": "Unavailable Chance"
+     },
+     "transfer_min": {
+      "type": "number",
+      "title": "Transfer Min"
+     },
+     "expected_min": {
+      "type": "number",
+      "title": "Expected Min"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "need_chance",
+     "unavailable_chance",
+     "transfer_min",
+     "expected_min"
+    ],
+    "title": "RiskOut"
+   },
+   "RoadsOut": {
+    "properties": {
+     "major": {
+      "items": {
+       "items": {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Major"
+     },
+     "medium": {
+      "items": {
+       "items": {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Medium"
+     },
+     "minor": {
+      "items": {
+       "items": {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Minor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "major",
+     "medium",
+     "minor"
+    ],
+    "title": "RoadsOut",
+    "description": "The whole road network as lines, in three tiers, so the dashboard can draw its\nown map. Nothing is fetched from the internet, so the map always works."
+   },
+   "StateOut": {
+    "properties": {
+     "generation": {
+      "type": "integer",
+      "title": "Generation"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "clock": {
+      "$ref": "#/components/schemas/ClockOut"
+     },
+     "info_delay_min": {
+      "type": "integer",
+      "title": "Info Delay Min"
+     },
+     "hospitals": {
+      "items": {
+       "$ref": "#/components/schemas/HospitalOut"
+      },
+      "type": "array",
+      "title": "Hospitals"
+     },
+     "cases": {
+      "items": {
+       "$ref": "#/components/schemas/CaseOut"
+      },
+      "type": "array",
+      "title": "Cases"
+     },
+     "ambulances": {
+      "items": {
+       "$ref": "#/components/schemas/AmbulanceOut"
+      },
+      "type": "array",
+      "title": "Ambulances"
+     },
+     "incidents": {
+      "items": {
+       "$ref": "#/components/schemas/IncidentOut"
+      },
+      "type": "array",
+      "title": "Incidents"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/EventOut"
+      },
+      "type": "array",
+      "title": "Events"
+     },
+     "demo_active": {
+      "type": "boolean",
+      "title": "Demo Active"
+     }
+    },
+    "type": "object",
+    "required": [
+     "generation",
+     "revision",
+     "clock",
+     "info_delay_min",
+     "hospitals",
+     "cases",
+     "ambulances",
+     "incidents",
+     "events",
+     "demo_active"
+    ],
+    "title": "StateOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VitalsIn": {
+    "properties": {
+     "heart_rate": {
+      "type": "integer",
+      "maximum": 250.0,
+      "minimum": 20.0,
+      "title": "Heart Rate",
+      "description": "beats per minute"
+     },
+     "resp_rate": {
+      "type": "integer",
+      "maximum": 70.0,
+      "minimum": 4.0,
+      "title": "Resp Rate",
+      "description": "breaths per minute"
+     },
+     "systolic_bp": {
+      "type": "integer",
+      "maximum": 280.0,
+      "minimum": 40.0,
+      "title": "Systolic Bp",
+      "description": "mmHg"
+     },
+     "diastolic_bp": {
+      "type": "integer",
+      "maximum": 180.0,
+      "minimum": 20.0,
+      "title": "Diastolic Bp",
+      "description": "mmHg",
+      "default": 80
+     },
+     "spo2": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 50.0,
+      "title": "Spo2",
+      "description": "oxygen saturation, percent"
+     },
+     "temperature_c": {
+      "type": "number",
+      "maximum": 43.0,
+      "minimum": 30.0,
+      "title": "Temperature C"
+     },
+     "consciousness": {
+      "$ref": "#/components/schemas/Consciousness",
+      "default": "alert"
+     },
+     "on_oxygen": {
+      "type": "boolean",
+      "title": "On Oxygen",
+      "default": false
+     },
+     "pain": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Pain",
+      "default": 0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "heart_rate",
+     "resp_rate",
+     "systolic_bp",
+     "spo2",
+     "temperature_c"
+    ],
+    "title": "VitalsIn"
+   }
+  }
+ }
+}

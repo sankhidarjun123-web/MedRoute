@@ -1,0 +1,326 @@
+{
+  "features": [
+    "age",
+    "sex_male",
+    "heart_rate",
+    "resp_rate",
+    "systolic_bp",
+    "diastolic_bp",
+    "spo2",
+    "temperature_c",
+    "pain",
+    "cat_cardiac",
+    "cat_stroke",
+    "cat_trauma",
+    "cat_respiratory",
+    "cat_obstetric",
+    "cat_paediatric",
+    "cat_burn",
+    "cat_general",
+    "arrived_by_ambulance"
+  ],
+  "critical_threshold": 0.35,
+  "trained_on": {
+    "dataset": "NHAMCS Emergency Department public-use files (US CDC / NCHS)",
+    "years": [
+      2018,
+      2019,
+      2020,
+      2021,
+      2022
+    ],
+    "rows": 40686,
+    "ambulance_only": false
+  },
+  "category_mapping": {
+    "source": "RFV1 (first reason for visit, NCHS Reason for Visit Classification) and INJPOISAD (injury flag). Four-digit RFV groups, checked against Appendix II of the 2018-2022 NHAMCS ED documentation.",
+    "order": "paediatric first (age under 16); then the RFV1 group; then trauma when INJPOISAD = 1 (injury/trauma); otherwise general",
+    "paediatric": "AGE under 16, whatever the reason for visit",
+    "cardiac": "RFV 1050 chest pain, 1260 palpitations, 1265 heart pain, 1270 other heart symptoms, 2515 ischemic heart disease, 2520 other heart disease, 4401 CPR, 5837 cardiac arrest, 5839 cardiopulmonary arrest",
+    "stroke": "RFV 1230 neurologic weakness (facial droop, one-sided weakness), 1235.0 and 1235.2 speech disturbance and slurring, 2525 cerebrovascular disease",
+    "respiratory": "RFV 1415 shortness of breath, 1420 laboured breathing, 1425 wheezing, 1430 breathing problems, 1440 cough, 1470 abnormal sputum, 1475 chest congestion, 1485.1-1485.2 lung pain or infection, 2610 bronchitis, 2620 emphysema, 2625 asthma, 2630 pneumonia, 2640 other respiratory diseases, 5836 respiratory arrest",
+    "obstetric": "RFV 1790 problems of pregnancy, 1791 postpartum problems, 2735 diagnosed complications of pregnancy, 3205 prenatal examination, 3215 postpartum examination",
+    "burn": "RFV 5705-5720 burns of any degree (sunburn 5750 is not included)",
+    "trauma": "RFV 5005-5575 fractures, sprains, cuts, puncture wounds, bruises and other injuries, 5805 motor vehicle accident, 5810 accident, 5815 violence; or any other reason for visit when INJPOISAD = 1",
+    "general": "everything else, including upper respiratory complaints, COVID-19 codes, poisoning, psychiatric and abdominal complaints, and blank reasons"
+  },
+  "metrics": {
+    "overall": {
+      "rows": 8719,
+      "model": {
+        "accuracy": 0.5466,
+        "macro_f1": 0.3314,
+        "quadratic_kappa": 0.3376,
+        "under_triage_rate": 0.2095,
+        "over_triage_rate": 0.2438,
+        "critical_recall": 0.2978,
+        "critical_precision": 0.4936,
+        "called_critical_share": 0.0981,
+        "critical_roc_auc": 0.7504
+      },
+      "rules": {
+        "accuracy": 0.3053,
+        "macro_f1": 0.2222,
+        "quadratic_kappa": 0.1002,
+        "under_triage_rate": 0.4504,
+        "over_triage_rate": 0.2443,
+        "critical_recall": 0.2999,
+        "critical_precision": 0.4094,
+        "called_critical_share": 0.1191
+      },
+      "confusion_model": [
+        [
+          10,
+          39,
+          58,
+          20,
+          0
+        ],
+        [
+          4,
+          369,
+          787,
+          129,
+          1
+        ],
+        [
+          4,
+          371,
+          3267,
+          791,
+          2
+        ],
+        [
+          2,
+          44,
+          1352,
+          1110,
+          0
+        ],
+        [
+          0,
+          12,
+          202,
+          135,
+          10
+        ]
+      ],
+      "confusion_rules": [
+        [
+          7,
+          30,
+          40,
+          24,
+          26
+        ],
+        [
+          39,
+          349,
+          365,
+          288,
+          249
+        ],
+        [
+          24,
+          478,
+          1702,
+          1052,
+          1179
+        ],
+        [
+          2,
+          81,
+          1245,
+          506,
+          674
+        ],
+        [
+          2,
+          26,
+          167,
+          66,
+          98
+        ]
+      ]
+    },
+    "ambulance": {
+      "rows": 1566,
+      "model": {
+        "accuracy": 0.5517,
+        "macro_f1": 0.3085,
+        "quadratic_kappa": 0.2541,
+        "under_triage_rate": 0.1756,
+        "over_triage_rate": 0.2727,
+        "critical_recall": 0.5332,
+        "critical_precision": 0.5009,
+        "called_critical_share": 0.348,
+        "critical_roc_auc": 0.6808
+      },
+      "rules": {
+        "accuracy": 0.2765,
+        "macro_f1": 0.2036,
+        "quadratic_kappa": 0.1273,
+        "under_triage_rate": 0.567,
+        "over_triage_rate": 0.1564,
+        "critical_recall": 0.3418,
+        "critical_precision": 0.5368,
+        "called_critical_share": 0.2082
+      },
+      "confusion_model": [
+        [
+          10,
+          32,
+          14,
+          1,
+          0
+        ],
+        [
+          4,
+          227,
+          222,
+          1,
+          1
+        ],
+        [
+          4,
+          226,
+          620,
+          4,
+          0
+        ],
+        [
+          2,
+          30,
+          124,
+          5,
+          0
+        ],
+        [
+          0,
+          10,
+          27,
+          0,
+          2
+        ]
+      ],
+      "confusion_rules": [
+        [
+          3,
+          22,
+          11,
+          9,
+          12
+        ],
+        [
+          24,
+          126,
+          107,
+          110,
+          88
+        ],
+        [
+          14,
+          117,
+          239,
+          247,
+          237
+        ],
+        [
+          1,
+          12,
+          54,
+          49,
+          45
+        ],
+        [
+          2,
+          5,
+          8,
+          8,
+          16
+        ]
+      ]
+    },
+    "class_share": [
+      0.0146,
+      0.148,
+      0.5087,
+      0.2876,
+      0.0412
+    ]
+  },
+  "feature_importance": [
+    {
+      "feature": "arrived_by_ambulance",
+      "gain": 33.6191
+    },
+    {
+      "feature": "cat_cardiac",
+      "gain": 24.4385
+    },
+    {
+      "feature": "cat_trauma",
+      "gain": 19.1479
+    },
+    {
+      "feature": "cat_general",
+      "gain": 18.8297
+    },
+    {
+      "feature": "cat_paediatric",
+      "gain": 18.5058
+    },
+    {
+      "feature": "cat_obstetric",
+      "gain": 8.5677
+    },
+    {
+      "feature": "age",
+      "gain": 6.7316
+    },
+    {
+      "feature": "cat_respiratory",
+      "gain": 6.5318
+    },
+    {
+      "feature": "cat_stroke",
+      "gain": 6.0665
+    },
+    {
+      "feature": "pain",
+      "gain": 4.4268
+    },
+    {
+      "feature": "resp_rate",
+      "gain": 3.9801
+    },
+    {
+      "feature": "spo2",
+      "gain": 3.6181
+    },
+    {
+      "feature": "heart_rate",
+      "gain": 3.3568
+    },
+    {
+      "feature": "sex_male",
+      "gain": 3.2021
+    },
+    {
+      "feature": "diastolic_bp",
+      "gain": 2.9925
+    },
+    {
+      "feature": "systolic_bp",
+      "gain": 2.9712
+    },
+    {
+      "feature": "temperature_c",
+      "gain": 2.9083
+    },
+    {
+      "feature": "cat_burn",
+      "gain": 2.5738
+    }
+  ]
+}

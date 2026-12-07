@@ -1,0 +1,205 @@
+{
+ "generated_at": "2026-11-14T23:27:46+00:00",
+ "trained_on": {
+  "source": "simulated history",
+  "city": "New Delhi",
+  "runs": {
+   "train": 16,
+   "validation": 4,
+   "test": 6
+  },
+  "days_per_run": 8,
+  "moments": {
+   "train": 96000,
+   "validation": 24000,
+   "test": 36000
+  },
+  "trees": 138
+ },
+ "unit": "load (1.0 = every treatment bay in use)",
+ "features": [
+  "load_now",
+  "load_15",
+  "load_30",
+  "load_60",
+  "trend_30",
+  "horizon_min",
+  "hour_sin",
+  "hour_cos",
+  "is_weekend",
+  "usual_now",
+  "usual_target",
+  "usual_change",
+  "unseen_per_bay",
+  "bays"
+ ],
+ "metrics": {
+  "overall": {
+   "n": 36000,
+   "persistence": {
+    "mae": 0.1093,
+    "rmse": 0.1537
+   },
+   "seasonal": {
+    "mae": 0.1025,
+    "rmse": 0.1415
+   },
+   "xgb": {
+    "mae": 0.0921,
+    "rmse": 0.1252
+   }
+  },
+  "by_horizon": [
+   {
+    "label": "0-10 min",
+    "n": 2311,
+    "persistence": {
+     "mae": 0.0423,
+     "rmse": 0.0657
+    },
+    "seasonal": {
+     "mae": 0.0441,
+     "rmse": 0.0645
+    },
+    "xgb": {
+     "mae": 0.0449,
+     "rmse": 0.0612
+    }
+   },
+   {
+    "label": "10-20 min",
+    "n": 6591,
+    "persistence": {
+     "mae": 0.072,
+     "rmse": 0.1012
+    },
+    "seasonal": {
+     "mae": 0.0718,
+     "rmse": 0.0977
+    },
+    "xgb": {
+     "mae": 0.0668,
+     "rmse": 0.0891
+    }
+   },
+   {
+    "label": "20-30 min",
+    "n": 8552,
+    "persistence": {
+     "mae": 0.0993,
+     "rmse": 0.1361
+    },
+    "seasonal": {
+     "mae": 0.0954,
+     "rmse": 0.1281
+    },
+    "xgb": {
+     "mae": 0.0867,
+     "rmse": 0.1158
+    }
+   },
+   {
+    "label": "30-45 min",
+    "n": 12709,
+    "persistence": {
+     "mae": 0.127,
+     "rmse": 0.1703
+    },
+    "seasonal": {
+     "mae": 0.1176,
+     "rmse": 0.1568
+    },
+    "xgb": {
+     "mae": 0.1048,
+     "rmse": 0.1388
+    }
+   },
+   {
+    "label": "45-70 min",
+    "n": 5837,
+    "persistence": {
+     "mae": 0.1541,
+     "rmse": 0.2051
+    },
+    "seasonal": {
+     "mae": 0.1378,
+     "rmse": 0.1829
+    },
+    "xgb": {
+     "mae": 0.1195,
+     "rmse": 0.1571
+    }
+   }
+  ],
+  "ambulances_inbound": {
+   "label": "2 or more ambulances already heading there",
+   "n": 4342,
+   "persistence": {
+    "mae": 0.1541,
+    "rmse": 0.204
+   },
+   "seasonal": {
+    "mae": 0.1374,
+    "rmse": 0.1863
+   },
+   "xgb": {
+    "mae": 0.108,
+    "rmse": 0.1425
+   }
+  }
+ },
+ "feature_importance": [
+  {
+   "feature": "Ambulances already heading there",
+   "share": 0.3008
+  },
+  {
+   "feature": "Usual change by arrival time",
+   "share": 0.2218
+  },
+  {
+   "feature": "Time of day",
+   "share": 0.1258
+  },
+  {
+   "feature": "Load at the last report",
+   "share": 0.0709
+  },
+  {
+   "feature": "Load 15 minutes earlier",
+   "share": 0.0531
+  },
+  {
+   "feature": "Usual load at arrival time",
+   "share": 0.0443
+  },
+  {
+   "feature": "How far ahead the forecast looks",
+   "share": 0.0367
+  },
+  {
+   "feature": "Load an hour earlier",
+   "share": 0.0356
+  },
+  {
+   "feature": "Load 30 minutes earlier",
+   "share": 0.0342
+  },
+  {
+   "feature": "Size of the emergency department",
+   "share": 0.0337
+  },
+  {
+   "feature": "Usual load at this hour",
+   "share": 0.0196
+  },
+  {
+   "feature": "Trend over the last half hour",
+   "share": 0.0144
+  },
+  {
+   "feature": "Weekend",
+   "share": 0.0092
+  }
+ ]
+}

@@ -1,0 +1,519 @@
+@import 'tailwindcss';
+
+/*
+  MedRoute AI design system: "daylight".
+
+  A bright, calm interface: white cards on a cool mist page, with one warm signal
+  colour. Colours are named by the job they do, and every one is defined twice: once
+  for the light theme (the default) and once for the dark theme. Components only ever
+  use the names.
+
+    bg / surface / surface-2 / surface-3   the page, cards, raised and hovered areas
+    line / line-soft                       borders and rules
+    ink / ink-2 / ink-3                    text, from strongest to faintest
+    brand                                  actions, the ambulance and its route
+    sign                                   hospitals and information
+    ok / warn / danger                     good news, caution, problems
+    t1 ... t5                              the five triage colours, for urgency only
+*/
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eff1f8;
+  --surface: #ffffff;
+  --surface-2: #f5f6fb;
+  --surface-3: #e9ecf5;
+  --line: #dde2ee;
+  --line-soft: #e9ecf4;
+  --ink: #121a2f;
+  --ink-2: #4b566e;
+  --ink-3: #76819a;
+  --inverse: #121a2f;
+  --on-inverse: #ffffff;
+
+  --brand: #f2542d;
+  --brand-strong: #d43d1a;
+  --brand-tint: #ffebe4;
+  --sign: #2a62f0;
+  --sign-tint: #e6edff;
+
+  --route: #f2542d;
+  --route-strong: #c2380f;
+  --route-tint: #ffebe4;
+
+  --ok: #0b7f50;
+  --ok-fill: #17b877;
+  --ok-tint: #dff6ea;
+  --warn: #b35a00;
+  --warn-fill: #f59e0b;
+  --warn-tint: #fff0d9;
+  --danger: #c9283e;
+  --danger-tint: #fde7ea;
+
+  --map-bg: #eef0f3;
+  --road-minor: #dfe4ee;
+  --road-medium: #ccd4e3;
+  --road-major: #a9b6cf;
+  --road-casing: #d3d8e2;
+  --road-fill: #ffffff;
+  --road-major-casing: #e6c46a;
+  --road-major-fill: #ffeeb5;
+  --page-glow: radial-gradient(60rem 30rem at 100% -10%, rgb(242 84 45 / 0.07), transparent 70%),
+    radial-gradient(50rem 28rem at -10% 110%, rgb(42 98 240 / 0.08), transparent 70%);
+  --route-casing: #ffffff;
+  --panel-shadow: 0 1px 2px rgb(18 26 47 / 0.05), 0 10px 28px rgb(18 26 47 / 0.07);
+  --lift-shadow: 0 2px 4px rgb(18 26 47 / 0.06), 0 18px 44px rgb(18 26 47 / 0.14);
+  --hero: linear-gradient(135deg, #1c2f6b 0%, #2a62f0 62%, #5a8bff 100%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0e19;
+  --surface: #121929;
+  --surface-2: #192235;
+  --surface-3: #222d45;
+  --line: #2a3752;
+  --line-soft: #1d2840;
+  --ink: #eef2fb;
+  --ink-2: #a9b4ca;
+  --ink-3: #75829c;
+  --inverse: #eef2fb;
+  --on-inverse: #0a0e19;
+
+  --brand: #ff6a45;
+  --brand-strong: #dd4521;
+  --brand-tint: rgb(255 106 69 / 0.16);
+  --sign: #4a80ff;
+  --sign-tint: rgb(74 128 255 / 0.16);
+
+  --route: #ff6a45;
+  --route-strong: #ff9478;
+  --route-tint: rgb(255 106 69 / 0.16);
+
+  --ok: #3ad491;
+  --ok-fill: #24b877;
+  --ok-tint: rgb(58 212 145 / 0.14);
+  --warn: #ffab4a;
+  --warn-fill: #f59e0b;
+  --warn-tint: rgb(255 171 74 / 0.15);
+  --danger: #ff6b7d;
+  --danger-tint: rgb(255 107 125 / 0.14);
+
+  --map-bg: #0d131f;
+  --road-minor: #151f33;
+  --road-medium: #20304f;
+  --road-major: #35507f;
+  --road-casing: #080c15;
+  --road-fill: #243049;
+  --road-major-casing: #080c15;
+  --road-major-fill: #3d5280;
+  --page-glow: radial-gradient(60rem 30rem at 100% -10%, rgb(255 106 69 / 0.08), transparent 70%),
+    radial-gradient(50rem 28rem at -10% 110%, rgb(74 128 255 / 0.1), transparent 70%);
+  --route-casing: #0a0e19;
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.35);
+  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 20px 48px rgb(0 0 0 / 0.55);
+  --hero: linear-gradient(135deg, #16234f 0%, #2452cf 62%, #3f73f0 100%);
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-tint: var(--brand-tint);
+  --color-sign: var(--sign);
+  --color-sign-tint: var(--sign-tint);
+
+  --color-route: var(--route);
+  --color-route-strong: var(--route-strong);
+  --color-route-tint: var(--route-tint);
+
+  --color-ok: var(--ok);
+  --color-ok-fill: var(--ok-fill);
+  --color-ok-tint: var(--ok-tint);
+  --color-warn: var(--warn);
+  --color-warn-fill: var(--warn-fill);
+  --color-warn-tint: var(--warn-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+
+  --color-t1: #e5383b;
+  --color-t2: #f5822a;
+  --color-t3: #f2c21b;
+  --color-t4: #2fb873;
+  --color-t5: #3f8df0;
+
+  --text-2xs: 0.72rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.55rem;
+  --text-xl: 1.3rem;
+  --text-xl--line-height: 1.65rem;
+  --text-2xl: 1.7rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.4rem;
+  --text-hero: 3.6rem;
+  --text-hero--line-height: 0.95;
+
+  --radius-control: 0.7rem;
+  --radius-panel: 1.25rem;
+  --radius-sign: 1.1rem;
+
+  --shadow-panel: var(--panel-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  html {
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background: var(--page-glow), var(--bg);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+
+  #root {
+    height: 100dvh;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  select option {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  /* One visible, consistent keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2.5px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+  }
+
+  ::selection {
+    background: var(--brand);
+    color: #ffffff;
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  /* A card: the basic container of the interface. */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  /* Diagonal hatching: time spent waiting, and hospitals that are over capacity. */
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px);
+  }
+
+  /* The inset white keyline that makes a rectangle read as a road sign. */
+  .sign-keyline {
+    box-shadow:
+      inset 0 0 0 2px var(--sign),
+      inset 0 0 0 3.5px rgb(255 255 255 / 0.92);
+  }
+
+  /* The one loud surface: where the ambulance is going. */
+  .hero {
+    background: var(--hero);
+    color: #ffffff;
+  }
+
+  /* A small square that holds an icon, tinted with the colour of what it stands for. */
+  .icon-tile {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 0.8rem;
+  }
+
+  .hide-scrollbar {
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the map */
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--map-bg);
+  outline-offset: -2px;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--ink-2);
+}
+
+.leaflet-bar {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--panel-shadow) !important;
+  overflow: hidden;
+}
+.leaflet-bar a {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-bottom-color: var(--line-soft) !important;
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+}
+.leaflet-bar a:hover {
+  background: var(--surface-3) !important;
+}
+
+/* The map's credit line sits above the dock that runs along its bottom edge. */
+.dispatch .leaflet-bottom.leaflet-left {
+  bottom: 3.6rem;
+  left: 0.25rem;
+}
+.dispatch .leaflet-top.leaflet-right {
+  top: 0.25rem;
+  right: 0.25rem;
+}
+
+/* The detailed map is toned down a little, so the route and the markers stay the loudest
+   things on it. In the dark theme it is turned into a night map. */
+.leaflet-tile-pane {
+  filter: saturate(0.7) brightness(1.03) contrast(0.95);
+}
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(190deg) brightness(0.9) contrast(0.9) saturate(0.45);
+}
+
+.leaflet-div-icon.bare {
+  background: none;
+  border: 0;
+}
+
+/* Ambulances glide between position updates, except while the map itself is moving. */
+.leaflet-marker-icon.glide {
+  transition: transform 260ms linear;
+}
+.leaflet-zoom-anim .leaflet-marker-icon.glide,
+.is-dragging .leaflet-marker-icon.glide {
+  transition: none;
+}
+
+.leaflet-tooltip.plain {
+  background: var(--inverse);
+  color: var(--on-inverse);
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.25);
+  padding: 7px 10px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.leaflet-tooltip.plain::before {
+  display: none;
+}
+
+.leaflet-tooltip.label {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(18 26 47 / 0.14);
+}
+.leaflet-tooltip.label small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--route-strong);
+}
+.leaflet-tooltip.label::before {
+  display: none;
+}
+
+/* The active route "flows" towards the hospital. */
+.route-flow {
+  stroke-dasharray: 2 14;
+  animation: route-flow 1.1s linear infinite;
+}
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes beacon {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes sign-flip {
+  0% {
+    transform: perspective(900px) rotateX(-88deg);
+    opacity: 0.2;
+  }
+  100% {
+    transform: perspective(900px) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The heartbeat line that runs across the destination card. */
+.pulse-line {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: pulse-line 3.2s linear infinite;
+}
+@keyframes pulse-line {
+  to {
+    stroke-dashoffset: -600;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  border-radius: var(--radius-control);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

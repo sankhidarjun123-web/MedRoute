@@ -1,0 +1,17 @@
+{
+  "name": "medroute-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Decision support for choosing an ambulance's destination hospital. A college prototype on simulated data.",
+  "type": "module",
+  "scripts": {
+    "bootstrap": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "pnpm test:api && pnpm test:web",
+    "test:api": "cd backend && .venv/Scripts/python -m pytest tests -q",
+    "test:web": "pnpm --dir frontend test",
+    "test:e2e": "pnpm --dir frontend e2e",
+    "build": "pnpm --dir frontend build"
+  }
+}

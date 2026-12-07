@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "C:\\ISHANN\\prooojeect\\backend\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "C:\\ISHANN\\prooojeect\\backend",
+        "--port",
+        "8700"
+      ],
+      "port": 8700
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "C:\\ISHANN\\prooojeect\\frontend", "dev", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

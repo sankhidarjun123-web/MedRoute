@@ -1,0 +1,32 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: longer simulation runs (deselect with -m 'not slow')",
+]
+
+[tool.coverage.run]
+source = ["app", "experiments"]
+omit = ["app/llm/client.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# These two set environment variables before importing the numerical libraries,
+# so their imports cannot all sit at the top of the file.
+"experiments/run.py" = ["E402"]
+"training/forecast/train.py" = ["E402"]
+# Tests quote whole sentences the system produces; wrapping them would hurt readability.
+"tests/**" = ["E501"]

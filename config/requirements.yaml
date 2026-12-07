@@ -1,0 +1,92 @@
+# What each kind of emergency needs from a hospital.
+#
+# "critical" applies to acuity levels 1 and 2, "standard" to levels 3 to 5.
+#
+#   required  The hospital must have this. Hospitals without it are ruled out.
+#   possible  The patient might turn out to need this. The number is the chance (0 to 1).
+#             A hospital without it is still allowed, but the score adds the expected
+#             minutes of a later transfer: chance x transfer time.
+#
+# "icu_bed" is special: it means a free intensive-care bed right now, not just having an ICU.
+#
+# The capabilities follow standard emergency-care pathways (a heart attack needs a cath lab,
+# a stroke needs a stroke unit, and so on). The chances are modelling assumptions.
+
+capabilities:
+  emergency: Emergency department
+  cath_lab: Cardiac cath lab
+  stroke_unit: Stroke unit
+  trauma_centre: Trauma surgery team
+  neurosurgery: Neurosurgery
+  obstetrics: Maternity unit
+  nicu: Newborn intensive care
+  paediatrics: Children's emergency care
+  picu: Children's intensive care
+  burn_unit: Burn unit
+  icu_bed: Free ICU bed
+
+categories:
+  cardiac:
+    label: Suspected heart attack
+    critical:
+      required: [cath_lab]
+      possible: {icu_bed: 0.15}
+    standard:
+      required: []
+      possible: {cath_lab: 0.15}
+  stroke:
+    label: Suspected stroke
+    critical:
+      required: [stroke_unit]
+      possible: {neurosurgery: 0.15, icu_bed: 0.10}
+    standard:
+      required: []
+      possible: {stroke_unit: 0.30}
+  trauma:
+    label: Injury or accident
+    critical:
+      required: [trauma_centre]
+      possible: {neurosurgery: 0.25, icu_bed: 0.20}
+    standard:
+      required: []
+      possible: {trauma_centre: 0.10}
+  respiratory:
+    label: Breathing difficulty
+    critical:
+      required: [icu_bed]
+      possible: {}
+    standard:
+      required: []
+      possible: {icu_bed: 0.05}
+  obstetric:
+    label: Pregnancy emergency
+    critical:
+      required: [obstetrics]
+      possible: {nicu: 0.30, icu_bed: 0.10}
+    standard:
+      required: [obstetrics]
+      possible: {nicu: 0.10}
+  paediatric:
+    label: Child emergency
+    critical:
+      required: [paediatrics]
+      possible: {picu: 0.40}
+    standard:
+      required: [paediatrics]
+      possible: {}
+  burn:
+    label: Burn
+    critical:
+      required: [burn_unit]
+      possible: {icu_bed: 0.30}
+    standard:
+      required: []
+      possible: {burn_unit: 0.30}
+  general:
+    label: General emergency
+    critical:
+      required: []
+      possible: {icu_bed: 0.10}
+    standard:
+      required: []
+      possible: {}
