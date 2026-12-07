@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 // Where the backend listens. Port 8000 is often taken by other software, so the project uses 8700.
-const BACKEND = process.env.MEDROUTE_BACKEND ?? 'http://127.0.0.1:8700'
+const BACKEND = process.env.MEDROUTE_BACKEND ?? 'https://medroute-u392.onrender.com'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
