@@ -75,6 +75,11 @@
     ],
     "summary": "Decision Log",
     "operationId": "decision_log_api_log_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "limit",
@@ -173,7 +178,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/state": {
@@ -194,7 +204,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/stream": {
@@ -205,12 +220,33 @@
     "summary": "Stream",
     "description": "Server-sent events: a full \"state\" first, then \"frame\" and \"state\" updates.",
     "operationId": "stream_api_stream_get",
+    "parameters": [
+     {
+      "name": "access_token",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Access Token"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
        }
       }
      }
@@ -297,7 +333,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/cases/{case_id}": {
@@ -307,6 +348,11 @@
     ],
     "summary": "Get Case",
     "operationId": "get_case_api_cases__case_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "case_id",
@@ -349,6 +395,11 @@
     ],
     "summary": "Override",
     "operationId": "override_api_cases__case_id__override_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "case_id",
@@ -402,6 +453,11 @@
     "summary": "Handover",
     "description": "The destination hospital confirms it is ready, or says it cannot take the patient.",
     "operationId": "handover_api_cases__case_id__handover_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "case_id",
@@ -485,7 +541,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/sim/delay": {
@@ -526,7 +587,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/sim/reset": {
@@ -547,7 +613,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/sim/demo": {
@@ -569,7 +640,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/sim/incidents": {
@@ -610,7 +686,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/sim/incidents/{incident_id}": {
@@ -620,6 +701,11 @@
     ],
     "summary": "Remove Incident",
     "operationId": "remove_incident_api_sim_incidents__incident_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "incident_id",
@@ -1090,6 +1176,33 @@
      "patient": {
       "$ref": "#/components/schemas/PatientIn"
      },
+     "ambulance_id": {
+      "type": "string",
+      "title": "Ambulance Id"
+     },
+     "ambulance_registration_no": {
+      "type": "string",
+      "title": "Ambulance Registration No"
+     },
+     "ambulance_type": {
+      "type": "string",
+      "title": "Ambulance Type"
+     },
+     "ambulance_base_id": {
+      "type": "string",
+      "title": "Ambulance Base Id"
+     },
+     "ambulance_base_name": {
+      "type": "string",
+      "title": "Ambulance Base Name"
+     },
+     "ambulance_match": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Ambulance Match"
+     },
      "category_label": {
       "type": "string",
       "title": "Category Label"
@@ -1255,6 +1368,12 @@
      "created_minute",
      "created_clock",
      "patient",
+     "ambulance_id",
+     "ambulance_registration_no",
+     "ambulance_type",
+     "ambulance_base_id",
+     "ambulance_base_name",
+     "ambulance_match",
      "category_label",
      "assessment",
      "needs",
@@ -2468,6 +2587,13 @@
    },
    "PatientIn": {
     "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "default": "Patient"
+     },
      "age": {
       "type": "integer",
       "maximum": 120.0,
@@ -2880,6 +3006,20 @@
       "minimum": 0.0,
       "title": "Pain",
       "default": 0
+     },
+     "blood_glucose_mg_dl": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 600.0,
+        "minimum": 20.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blood Glucose Mg Dl",
+      "description": "mg/dL; leave unset when not measured"
      }
     },
     "additionalProperties": false,
@@ -2892,6 +3032,12 @@
      "temperature_c"
     ],
     "title": "VitalsIn"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
    }
   }
  }

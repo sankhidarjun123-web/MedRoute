@@ -97,7 +97,13 @@ def start_trip(tables: TravelTables, node: int, hospital_index: int) -> Trip:
 def start_trip_from_hospital(tables: TravelTables, hospital_index: int, node: int) -> Trip:
     """A response trip from a hospital base to the road node nearest the patient."""
     path = tables.path_from_hospital(hospital_index, node)
-    remaining = tuple(float(tables.from_minutes[hospital_index, junction]) for junction in path)
+    total = float(tables.from_minutes[hospital_index, node])
+    # Response paths run base -> scene, while `Trip.to_go` always decreases from
+    # the ambulance's current position to zero at its destination.
+    remaining = tuple(
+        max(0.0, total - float(tables.from_minutes[hospital_index, junction]))
+        for junction in path
+    )
     return Trip(hospital_index=hospital_index, nodes=tuple(path), to_go=remaining)
 
 

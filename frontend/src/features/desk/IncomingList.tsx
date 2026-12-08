@@ -63,9 +63,9 @@ function PatientCard({ item, hospital, eta }: PatientCardProps) {
         <AcuityTag acuity={item.assessment.acuity} size="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">
-            {item.id}, {item.category_label.toLowerCase()}
+            {item.patient.name} · {item.id}, {item.category_label.toLowerCase()}
           </p>
-          <p className="text-xs text-ink-2">{describePerson(item.patient.age, item.patient.sex)}</p>
+          <p className="text-xs text-ink-2">{describePerson(item.patient.age, item.patient.sex)} · {item.ambulance_registration_no} ({item.ambulance_type}) from {item.ambulance_base_name}</p>
         </div>
         <Eta value={eta} />
       </div>

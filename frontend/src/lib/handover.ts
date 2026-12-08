@@ -26,6 +26,9 @@ export function vitalsLine(item: CaseOut): string {
     `breathing ${vitals.resp_rate} a minute`,
   ]
   if (vitals.on_oxygen) parts.push('on oxygen')
+  if (vitals.blood_glucose_mg_dl !== undefined && vitals.blood_glucose_mg_dl !== null) {
+    parts.push(`glucose ${vitals.blood_glucose_mg_dl} mg/dL`)
+  }
   return parts.join(', ')
 }
 
@@ -36,9 +39,10 @@ export function handoverMessage(item: CaseOut): string {
     .filter((need) => need.chance < 1)
     .map((need) => `${lowerFirst(need.label)} (${oneIn(need.chance)})`)
   const lines = [
-    `${describePerson(item.patient.age, item.patient.sex)}, ${item.category_label.toLowerCase()}.`,
+    `${item.patient.name}, ${describePerson(item.patient.age, item.patient.sex)}, ${item.category_label.toLowerCase()}.`,
     `Urgency ${item.assessment.acuity} of 5 (${item.assessment.acuity_label.toLowerCase()}).`,
     `${vitalsLine(item)}.`,
+    `Ambulance ${item.ambulance_registration_no} (${item.ambulance_type}), dispatched from ${item.ambulance_base_name}.`,
   ]
   if (must.length > 0) lines.push(`Needs: ${must.join(', ')}.`)
   if (may.length > 0) lines.push(`May need: ${may.join(', ')}.`)

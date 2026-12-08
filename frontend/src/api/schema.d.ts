@@ -510,6 +510,18 @@ export interface components {
             /** Created Clock */
             created_clock: string;
             patient: components["schemas"]["PatientIn"];
+            /** Ambulance Id */
+            ambulance_id: string;
+            /** Ambulance Registration No */
+            ambulance_registration_no: string;
+            /** Ambulance Type */
+            ambulance_type: string;
+            /** Ambulance Base Id */
+            ambulance_base_id: string;
+            /** Ambulance Base Name */
+            ambulance_base_name: string;
+            /** Ambulance Match */
+            ambulance_match: string[];
             /** Category Label */
             category_label: string;
             assessment: components["schemas"]["AssessmentOut"];
@@ -969,6 +981,8 @@ export interface components {
         };
         /** PatientIn */
         PatientIn: {
+            /** @default Patient */
+            name?: string;
             /** Age */
             age: number;
             /**
@@ -1127,6 +1141,11 @@ export interface components {
              * @default 0
              */
             pain: number;
+            /**
+             * Blood Glucose Mg Dl
+             * @description mg/dL; leave unset when not measured
+             */
+            blood_glucose_mg_dl?: number | null;
         };
     };
     responses: never;

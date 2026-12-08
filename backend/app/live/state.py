@@ -61,6 +61,28 @@ class LiveIncident:
 
 
 @dataclass(frozen=True)
+class AmbulanceSupply:
+    item_name: str
+    quantity: int
+    available: bool
+
+
+@dataclass(frozen=True)
+class AmbulanceUnit:
+    """A database-backed ambulance, its base, crew skills, and usable equipment."""
+
+    id: str
+    registration_no: str
+    hospital_id: str
+    ambulance_type: str
+    status: str
+    spo2_monitor_count: int
+    oxygen_cylinders: int
+    supplies: tuple[AmbulanceSupply, ...] = ()
+    crew_roles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class LiveCase:
     """An emergency created in the dashboard, from the call to the start of care."""
 
@@ -74,6 +96,11 @@ class LiveCase:
     created_minute: int
     status: str
     trip: Trip
+    ambulance_id: str
+    ambulance_registration_no: str
+    ambulance_type: str
+    ambulance_base_id: str
+    ambulance_match: tuple[str, ...]
     recommendation: Recommendation | None
     explanation: Explanation | None
     decisions: tuple[Decision, ...]

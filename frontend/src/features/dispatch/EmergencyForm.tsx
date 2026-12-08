@@ -29,7 +29,7 @@ import {
   CONSCIOUSNESS_LABELS,
   DEFAULT_PATIENT,
   parseForm,
-  sameForm,
+  sameClinicalForm,
   toForm,
   type FormErrors,
   type FormValues,
@@ -131,7 +131,7 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
   // Problems are pointed out once someone has tried to send, not while they are still typing.
   const errors: FormErrors = parsed.ok || !showErrors ? {} : parsed.errors
   const firstError = Object.values(errors)[0]
-  const active = presets.find((preset) => sameForm(toForm(preset.patient), values))
+  const active = presets.find((preset) => sameClinicalForm(toForm(preset.patient), values))
 
   const setNumber = (field: NumericField, value: string): void =>
     setValues((current) => ({ ...current, [field]: value }))
@@ -164,6 +164,33 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
 
       <form onSubmit={(event) => void submit(event)} noValidate className="mt-3.5 space-y-4">
         <Step number={1} title="Who is the patient?" done={parsed.ok}>
+          <label className="block text-xs font-semibold text-ink-2">
+            Patient name
+            <input
+              required
+              maxLength={120}
+              autoComplete="name"
+              value={values.name}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'form-error' : undefined}
+              onChange={(event) => setValues({ ...values, name: event.target.value })}
+              className="mt-1 block w-full rounded-control border border-line-soft bg-surface-2 px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-brand"
+              placeholder="Enter the patient's name"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-ink-2">
+            Emergency condition
+            <select
+              name="category"
+              value={values.category}
+              onChange={(event) => setValues({ ...values, category: event.target.value as Category })}
+              className="mt-1 block w-full rounded-control border border-line-soft bg-surface-2 px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-brand"
+            >
+              {meta.categories.map((category) => (
+                <option key={category.key} value={category.key}>{category.label}</option>
+              ))}
+            </select>
+          </label>
           <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Example patients">
             {presets.map((preset) => {
               const Icon = SCENARIO_ICONS[preset.key] ?? Stethoscope
@@ -174,7 +201,7 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
                   type="button"
                   title={preset.description}
                   aria-pressed={selected}
-                  onClick={() => setValues(toForm(preset.patient))}
+                  onClick={() => setValues({ ...toForm(preset.patient), name: values.name })}
                   className={clsx(
                     'flex min-h-[3.7rem] flex-col items-center justify-start gap-1 rounded-control border px-1 pt-2 pb-1.5 text-center text-2xs leading-[1.15] font-semibold transition-colors',
                     selected
@@ -209,21 +236,6 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
               className="mt-2 grid grid-cols-6 gap-px overflow-hidden rounded-control border border-line bg-line"
               style={{ animation: 'fade-in 160ms ease-out' }}
             >
-              <Cell label="Type of emergency" span={6}>
-                <select
-                  name="category"
-                  value={values.category}
-                  onChange={(event) => setValues({ ...values, category: event.target.value as Category })}
-                  className="-ml-1 w-full bg-transparent text-base leading-7 font-bold outline-none"
-                >
-                  {meta.categories.map((category) => (
-                    <option key={category.key} value={category.key}>
-                      {category.label}
-                    </option>
-                  ))}
-                </select>
-              </Cell>
-
               {number('age', 2)}
               <Cell label="Sex" span={2} group>
                 <span className="flex h-7 items-center">
@@ -244,6 +256,7 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
               {number('heart_rate', 2)}
               {number('resp_rate', 2)}
               {number('spo2', 2)}
+              {number('blood_glucose_mg_dl', 2)}
 
               <Cell label="Blood pressure" span={3} invalid={Boolean(errors.systolic_bp || errors.diastolic_bp)}>
                 <span className="flex items-baseline gap-1">
@@ -350,7 +363,7 @@ export function EmergencyForm({ meta }: EmergencyFormProps) {
           size="lg"
           className="w-full"
           busy={send.busy}
-          title="MedRoute scores every hospital and picks the one that gets this patient to the right care soonest"
+          title="MedRoute picks a suitably equipped nearby ambulance, then scores hospitals at patient pickup"
           icon={<Siren className="size-4.5" aria-hidden />}
         >
           Send ambulance

@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useRoads } from '@/api/hooks'
+import { api, type AmbulanceProfile } from '@/api/client'
 import type { CaseOut, LatLon } from '@/api/types'
 import { routeAhead } from '@/lib/geo'
 import { useHospitals, useLive } from '@/store/live'
@@ -103,6 +104,7 @@ export function MiniMap({ item }: { item: CaseOut }) {
   const labelLeft = endX > WIDTH - 150
 
   return (
+    <div>
     <svg
       role="img"
       aria-label={responding ? `Ambulance route from ${destination?.name ?? 'nearby hospital'} to the patient` : `Route from the patient to ${item.destination_name}`}
@@ -148,5 +150,52 @@ export function MiniMap({ item }: { item: CaseOut }) {
         </g>
       )}
     </svg>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-xs text-ink-2">
+      <span className="font-semibold">Current ambulance location</span>
+      <span aria-live="polite" className="font-mono">{position[0].toFixed(5)}, {position[1].toFixed(5)}</span>
+    </div>
+    </div>
   )
+}
+
+/** Idle view for an ambulance account, centered on the vehicle's registered hospital. */
+export function IdleAmbulanceMap() {
+  const roads = useRoads()
+  const hospitals = useHospitals()
+  const [profile, setProfile] = useState<AmbulanceProfile | null>(null)
+  useEffect(() => {
+    void api.ambulanceProfile().then(setProfile).catch(() => setProfile(null))
+  }, [])
+  const hospital = hospitals.find((item) => item.id === profile?.hospital_id)
+  const location: LatLon | null = hospital
+    ? [hospital.lat, hospital.lon]
+    : profile?.hospital_latitude != null && profile.hospital_longitude != null
+      ? [profile.hospital_latitude, profile.hospital_longitude]
+      : null
+  const frame = useMemo(() => location ? frameAround([location, location]) : null, [location?.[0], location?.[1]])
+  const streets = useMemo(() => {
+    if (!roads.data || !frame) return { major: '', medium: '' }
+    const visible = (lines: LatLon[][]): string => lines
+      .filter((line) => line.some((point) => inside(frame, point)))
+      .map((line) => pathOf(frame, line))
+      .join('')
+    return { major: visible(roads.data.major), medium: visible(roads.data.medium) }
+  }, [roads.data, frame])
+
+  if (!location || !frame) return <div className="flex aspect-[32/15] items-center justify-center rounded-[1rem] bg-[var(--map-bg)] text-sm text-ink-2">Loading ambulance hospital location…</div>
+  const [x, y] = project(frame, location)
+  const name = hospital?.name ?? profile?.hospital_name ?? 'Assigned hospital'
+  return <div>
+    <svg role="img" aria-label={`Ambulance stationed at ${name}`} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block aspect-[32/15] w-full rounded-[1rem] bg-[var(--map-bg)]">
+      <path d={streets.medium} fill="none" stroke="var(--road-medium)" strokeWidth="1.6" />
+      <path d={streets.major} fill="none" stroke="var(--road-major)" strokeWidth="2.6" />
+      <circle cx={x} cy={y} r="15" fill="var(--route)" opacity="0.2" />
+      <circle cx={x} cy={y} r="8" fill="var(--route)" stroke="#fff" strokeWidth="3" />
+      <text x={x + 15} y={y - 14} fontSize="14" fontWeight="700" fill="var(--ink)" stroke="var(--map-bg)" strokeWidth="4" paintOrder="stroke">{name}</text>
+    </svg>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-xs text-ink-2">
+      <span className="font-semibold">Current ambulance location · {name}</span>
+      <span className="font-mono">{location[0].toFixed(5)}, {location[1].toFixed(5)}</span>
+    </div>
+  </div>
 }

@@ -49,8 +49,13 @@ function Why({ item }: { item: CaseOut }) {
   if (item.status === 'responding') {
     return (
       <section aria-labelledby="why-heading">
-        <h3 id="why-heading" className="text-sm font-bold">Hospital choice pending</h3>
-        <p className="mt-2 text-sm leading-relaxed">The ambulance will assess hospital options when it reaches the patient.</p>
+        <h3 id="why-heading" className="text-sm font-bold">Ambulance selected · hospital choice pending</h3>
+        <p className="mt-2 text-sm leading-relaxed">
+          {item.ambulance_registration_no} ({item.ambulance_type}) is responding from {item.ambulance_base_name} for {item.patient.name}. The receiving hospital will be scored when the patient is picked up.
+        </p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-ink-2">
+          {item.ambulance_match.map((reason) => <li key={reason}>{reason}</li>)}
+        </ul>
       </section>
     )
   }
@@ -189,7 +194,7 @@ function CasePanel({ item }: { item: CaseOut }) {
           </h2>
         </div>
         <p className="mt-1.5 text-sm text-ink-2">
-          {describePerson(item.patient.age, item.patient.sex)}. {statusLine(item)}.
+            {item.patient.name}, {describePerson(item.patient.age, item.patient.sex)}. {statusLine(item)}.
         </p>
 
         <div

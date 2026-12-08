@@ -47,6 +47,7 @@ class Vitals:
     consciousness: Consciousness = Consciousness.ALERT
     on_oxygen: bool = False
     pain: int = 0  # 0 (none) to 10 (worst)
+    blood_glucose_mg_dl: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class Patient:
     sex: str  # "F" or "M"
     category: Category
     vitals: Vitals
+    name: str = "Patient"
 
 
 @dataclass(frozen=True)

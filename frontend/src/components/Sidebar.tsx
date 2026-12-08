@@ -11,6 +11,12 @@ const GROUPS: readonly Screen['group'][] = ['Live', 'Proof']
 const TOOL =
   'flex h-10 w-full items-center gap-3 rounded-control px-3 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink max-2xl:justify-center max-2xl:px-0'
 
+function signOut() {
+  localStorage.removeItem('medroute.token')
+  localStorage.removeItem('medroute.user')
+  window.location.assign('/')
+}
+
 function NavItem({ screen, badge }: { screen: Screen; badge: number }) {
   const active = useLive((store) => store.view === screen.id)
   const setView = useLive((store) => store.setView)
@@ -108,7 +114,7 @@ export function Sidebar({ role = 'dispatcher', username = 'Operations' }: { role
 
       <button
         type="button"
-        onClick={() => { localStorage.removeItem('medroute.token'); localStorage.removeItem('medroute.user'); window.location.reload() }}
+        onClick={signOut}
         aria-label="Sign out"
         title="Sign out"
         className="grid size-12 shrink-0 place-items-center rounded-control text-xs font-semibold text-ink-2 hover:bg-surface-3 md:hidden"
@@ -118,7 +124,7 @@ export function Sidebar({ role = 'dispatcher', username = 'Operations' }: { role
 
       <div className="space-y-1 border-t border-line-soft pt-3 max-md:hidden">
         <p className="truncate px-3 py-1 text-xs text-ink-3 max-2xl:hidden">{username} · {role}</p>
-        <button type="button" onClick={() => { localStorage.removeItem('medroute.token'); localStorage.removeItem('medroute.user'); window.location.reload() }} aria-label="Sign out" className={TOOL}>
+        <button type="button" onClick={signOut} aria-label="Sign out" className={TOOL}>
           <span aria-hidden>↪</span><span className="max-2xl:hidden">Sign out</span>
         </button>
         <button

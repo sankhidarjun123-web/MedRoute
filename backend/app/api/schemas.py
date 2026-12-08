@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domain.models import Category, Consciousness
 
@@ -41,13 +41,23 @@ class VitalsIn(_Input):
     consciousness: Consciousness = Consciousness.ALERT
     on_oxygen: bool = False
     pain: int = Field(default=0, ge=0, le=10)
+    blood_glucose_mg_dl: int | None = Field(default=None, ge=20, le=600, description="mg/dL; leave unset when not measured")
 
 
 class PatientIn(_Input):
+    name: str = Field(default="Patient", min_length=1, max_length=120)
     age: int = Field(ge=0, le=120)
     sex: Literal["F", "M"]
     category: Category
     vitals: VitalsIn
+
+    @field_validator("name")
+    @classmethod
+    def nonblank_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Patient name cannot be blank.")
+        return value
 
 
 class CaseCreate(_Input):
@@ -197,6 +207,12 @@ class CaseOut(BaseModel):
     created_minute: int
     created_clock: str
     patient: PatientIn
+    ambulance_id: str
+    ambulance_registration_no: str
+    ambulance_type: str
+    ambulance_base_id: str
+    ambulance_base_name: str
+    ambulance_match: list[str]
     category_label: str
     assessment: AssessmentOut
     needs: list[NeedOut]

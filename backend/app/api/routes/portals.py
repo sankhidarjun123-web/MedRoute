@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -21,6 +22,7 @@ from app.db.models import (
     HospitalRow,
 )
 from app.live import interventions
+from app.live.state import AmbulanceSupply, AmbulanceUnit
 
 router = APIRouter(prefix="/api/portal", tags=["role dashboards"])
 Svc = Annotated[Services, Depends(get_services)]
@@ -50,6 +52,23 @@ class HospitalCapabilitiesUpdate(BaseModel):
 class AmbulanceUpdate(BaseModel):
     status: Literal["available", "on_duty", "maintenance"]
     notes: str = Field(default="", max_length=500)
+    spo2_monitor_available: bool
+    spo2_monitor_count: int = Field(ge=0, le=20)
+    onboard_oxygen_cylinders: int = Field(ge=0, le=100)
+    crew: list["AmbulanceCrewUpdate"] = Field(max_length=20)
+    inventory: list["AmbulanceInventoryUpdate"] = Field(max_length=100)
+
+
+class AmbulanceCrewUpdate(BaseModel):
+    position: int = Field(ge=1, le=20)
+    shift_status: Literal["on_shift", "off_shift", "unassigned"]
+
+
+class AmbulanceInventoryUpdate(BaseModel):
+    item_name: str = Field(min_length=1, max_length=100)
+    quantity: int = Field(ge=0, le=10000)
+    available: bool
+    expires_on: str | None = None
 
 
 def _hospital_resources(session: Session, hospital_id: str, services: Services) -> dict[str, object]:
@@ -198,6 +217,8 @@ def _ambulance_profile(session: Session, user_id: int) -> dict[str, object]:
         "vehicle_status": ambulance.status,
         "hospital_id": ambulance.hospital_id,
         "hospital_name": hospital.name if hospital else "Unknown hospital",
+        "hospital_latitude": hospital.latitude if hospital else None,
+        "hospital_longitude": hospital.longitude if hospital else None,
         "spo2_monitor_available": ambulance.spo2_monitor_available,
         "spo2_monitor_count": ambulance.spo2_monitor_count,
         "onboard_oxygen_cylinders": ambulance.onboard_oxygen_cylinders,
@@ -244,14 +265,66 @@ def get_ambulance_profile(principal: AmbulanceUser, services: Svc):
 
 @router.put("/ambulance/profile")
 def update_ambulance_profile(body: AmbulanceUpdate, principal: AmbulanceUser, services: Svc):
+    positions = [item.position for item in body.crew]
+    inventory_names = [item.item_name.strip().casefold() for item in body.inventory]
+    if len(positions) != len(set(positions)):
+        raise HTTPException(status_code=422, detail="Each crew position can be updated only once.")
+    if len(inventory_names) != len(set(inventory_names)):
+        raise HTTPException(status_code=422, detail="Each inventory item can be updated only once.")
     with Session(services.log._engine) as session:
         profile = session.get(AmbulanceProfileRow, principal.id)
         if profile is None:
             raise HTTPException(status_code=403, detail="This account has no ambulance registered.")
         profile.status = body.status
         profile.notes = body.notes
+        ambulance_id = profile.ambulance_id
+        vehicle = session.get(AmbulanceRow, ambulance_id)
+        if vehicle is None:
+            raise HTTPException(status_code=404, detail="The linked ambulance record was not found.")
+        vehicle.status = body.status
+        vehicle.spo2_monitor_available = body.spo2_monitor_available
+        vehicle.spo2_monitor_count = body.spo2_monitor_count if body.spo2_monitor_available else 0
+        vehicle.onboard_oxygen_cylinders = body.onboard_oxygen_cylinders
+        crew_rows = list(session.scalars(select(AmbulanceCrewRow).where(AmbulanceCrewRow.ambulance_id == ambulance_id)))
+        crew_by_position = {row.crew_position: row for row in crew_rows}
+        if set(positions) - set(crew_by_position):
+            raise HTTPException(status_code=422, detail="One or more crew positions do not belong to this ambulance.")
+        for item in body.crew:
+            crew_by_position[item.position].shift_status = item.shift_status
+        inventory_rows = list(session.scalars(select(AmbulanceInventoryRow).where(AmbulanceInventoryRow.ambulance_id == ambulance_id)))
+        inventory_by_name = {row.item_name.casefold(): row for row in inventory_rows}
+        if set(inventory_names) - set(inventory_by_name):
+            raise HTTPException(status_code=422, detail="One or more supplies do not belong to this ambulance.")
+        for item in body.inventory:
+            row = inventory_by_name[item.item_name.strip().casefold()]
+            row.quantity = item.quantity
+            row.available = item.available
+            if item.expires_on:
+                try:
+                    row.expires_on = date.fromisoformat(item.expires_on)
+                except ValueError:
+                    raise HTTPException(status_code=422, detail=f"Invalid expiry date for {row.item_name}.") from None
+            else:
+                row.expires_on = None
+            if row.item_name.casefold() in {"pulse oximeter", "spo2 monitor"}:
+                vehicle.spo2_monitor_available = item.available and item.quantity > 0
+                vehicle.spo2_monitor_count = item.quantity if vehicle.spo2_monitor_available else 0
+            if row.item_name.casefold() in {"oxygen cylinder", "oxygen cylinders"}:
+                vehicle.onboard_oxygen_cylinders = item.quantity if item.available else 0
         session.commit()
         result = _ambulance_profile(session, principal.id)
+        live_vehicle = AmbulanceUnit(
+            id=vehicle.id,
+            registration_no=vehicle.registration_no,
+            hospital_id=vehicle.hospital_id,
+            ambulance_type=vehicle.ambulance_type,
+            status=body.status,
+            spo2_monitor_count=vehicle.spo2_monitor_count if vehicle.spo2_monitor_available else 0,
+            oxygen_cylinders=vehicle.onboard_oxygen_cylinders,
+            supplies=tuple(AmbulanceSupply(item.item_name, item.quantity, item.available) for item in inventory_rows),
+            crew_roles=tuple(row.role for row in crew_rows if row.shift_status == "on_shift"),
+        )
+    services.live.set_ambulance_unit(live_vehicle)
     return {"success": True, "data": result, "error": None}
 
 

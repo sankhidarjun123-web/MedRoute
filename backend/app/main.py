@@ -14,6 +14,7 @@ import logging
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from pathlib import PurePosixPath
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -43,7 +44,15 @@ class Dashboard(StaticFiles):
     """
 
     async def get_response(self, path: str, scope: Scope) -> Response:
-        response = await super().get_response(path, scope)
+        try:
+            response = await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            # BrowserRouter paths such as /crew and /hospital-management are client
+            # routes. Serve the app shell on reload, while preserving real 404s for
+            # missing assets and files.
+            if error.status_code != 404 or PurePosixPath(path).suffix:
+                raise
+            response = await super().get_response("index.html", scope)
         if response.headers.get("content-type", "").startswith("text/html"):
             response.headers["Cache-Control"] = "no-cache"
         return response

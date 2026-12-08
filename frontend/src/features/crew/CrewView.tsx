@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { MiniMap } from './MiniMap'
+import { IdleAmbulanceMap, MiniMap } from './MiniMap'
 import { CrewProfile } from './CrewProfile'
 import { api } from '@/api/client'
 import { useAction } from '@/api/hooks'
@@ -208,9 +208,18 @@ export default function CrewView() {
   const selectCase = useLive((store) => store.selectCase)
   const fleet = useLive((store) => store.ambulances.length)
   if (cases.length === 0 || !selected) {
+    if (isAmbulanceAccount) {
+      return (
+        <div className="scroll-quiet h-full space-y-4 overflow-y-auto px-4 pb-5 md:px-5">
+          <Card title="Ambulance location" hint="Your vehicle is shown at its registered hospital until a patient is assigned.">
+            <div className="panel overflow-hidden p-1.5"><IdleAmbulanceMap /></div>
+          </Card>
+          <CrewProfile />
+        </div>
+      )
+    }
     return (
       <div className="scroll-quiet h-full overflow-y-auto px-4 pb-5 md:px-5">
-        {isAmbulanceAccount && <CrewProfile />}
         <NoTrips />
       </div>
     )

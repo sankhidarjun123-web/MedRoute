@@ -2,6 +2,7 @@
 import type { CandidateOut, CaseOut, EventOut, HospitalOut, PatientIn, StateOut } from '@/api/types'
 
 export const patient: PatientIn = {
+  name: 'Aarav Sharma',
   age: 58,
   sex: 'M',
   category: 'cardiac',
@@ -11,6 +12,7 @@ export const patient: PatientIn = {
     systolic_bp: 92,
     diastolic_bp: 58,
     spo2: 91,
+    blood_glucose_mg_dl: 96,
     temperature_c: 36.8,
     consciousness: 'alert',
     on_oxygen: false,
@@ -64,6 +66,12 @@ export function makeCase(overrides: Partial<CaseOut> = {}): CaseOut {
     created_minute: 2490,
     created_clock: 'Tue 17:30',
     patient,
+    ambulance_id: 'AMB001',
+    ambulance_registration_no: 'MR-AMB-001',
+    ambulance_type: 'MICU',
+    ambulance_base_id: 'H01',
+    ambulance_base_name: 'Aarogya Institute',
+    ambulance_match: ['3.0 min response from Aarogya Institute', 'Equipment matched: pulse oximeter'],
     category_label: 'Suspected heart attack',
     assessment: {
       acuity: 1,

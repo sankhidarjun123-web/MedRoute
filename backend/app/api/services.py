@@ -106,13 +106,50 @@ def build_services(
     # Import every mapped table before create_all; the SQL files in /sql are the
     # canonical Neon schema and seed data, while create_all supports fresh local setup.
     from app.auth import AccountRow, CaseOwnerRow
-    from app.api.routes.portals import AmbulanceProfileRow
-    from app.db.models import CitySettingsRow, HospitalCapabilityRow, HospitalRow
+    from app.db.models import (
+        AmbulanceCrewRow,
+        AmbulanceInventoryRow,
+        AmbulanceProfileRow,
+        AmbulanceRow,
+        CitySettingsRow,
+        HospitalCapabilityRow,
+        HospitalRow,
+    )
+    from app.live.state import AmbulanceSupply, AmbulanceUnit
 
     _ = AccountRow, CaseOwnerRow, AmbulanceProfileRow, CitySettingsRow
-    _ = HospitalCapabilityRow, HospitalRow
+    _ = AmbulanceCrewRow, AmbulanceInventoryRow, AmbulanceRow, HospitalCapabilityRow, HospitalRow
     log = DecisionLog(make_engine(settings.database_url))
     city = city or load_city_from_database(DATA_DIR / "city" / "roads.npz", log._engine)
+    with Session(log._engine) as session:
+        vehicle_rows = list(session.scalars(select(AmbulanceRow).order_by(AmbulanceRow.id)))
+        inventory_rows = list(session.scalars(select(AmbulanceInventoryRow)))
+        crew_rows = list(session.scalars(select(AmbulanceCrewRow)))
+        profile_rows = list(session.scalars(select(AmbulanceProfileRow)))
+    inventory_by_vehicle: dict[str, list[AmbulanceSupply]] = {}
+    for row in inventory_rows:
+        inventory_by_vehicle.setdefault(row.ambulance_id, []).append(
+            AmbulanceSupply(row.item_name, row.quantity, row.available)
+        )
+    crew_by_vehicle: dict[str, list[str]] = {}
+    for row in crew_rows:
+        if row.shift_status == "on_shift":
+            crew_by_vehicle.setdefault(row.ambulance_id, []).append(row.role)
+    profile_status = {row.ambulance_id: row.status for row in profile_rows}
+    ambulance_fleet = tuple(
+        AmbulanceUnit(
+            id=row.id,
+            registration_no=row.registration_no,
+            hospital_id=row.hospital_id,
+            ambulance_type=row.ambulance_type,
+            status=(row.status if row.status != "available" else profile_status.get(row.id, "available")),
+            spo2_monitor_count=(row.spo2_monitor_count if row.spo2_monitor_available else 0),
+            oxygen_cylinders=row.onboard_oxygen_cylinders,
+            supplies=tuple(inventory_by_vehicle.get(row.id, ())),
+            crew_roles=tuple(crew_by_vehicle.get(row.id, ())),
+        )
+        for row in vehicle_rows
+    )
     params = load_world_params()
     travel = TravelTimes(city.graph, [h.node for h in city.hospitals], params.traffic)
     live = LiveWorld(
@@ -124,6 +161,7 @@ def build_services(
         load_severity_model() if settings.severity == "model" else RuleSeverity(),
         seed=settings.seed,
         background=settings.background_ambulances,
+        ambulance_fleet=ambulance_fleet,
     )
     from app.live import interventions
 

@@ -52,6 +52,7 @@ def to_patient(body: PatientIn) -> Patient:
         sex=body.sex,
         category=body.category,
         vitals=Vitals(**body.vitals.model_dump()),
+        name=body.name.strip(),
     )
 
 
@@ -86,9 +87,11 @@ def _case_visible(services: Services, principal: Principal, case_id: str, destin
     if principal.role == "patient":
         return owns_case(services.log._engine, principal, case_id)
     if principal.role in ("hospital", "doctor"):
-        return destination_id == principal.resource_id
+        case = services.live.cases.get(case_id)
+        return case is not None and case.status != RESPONDING and destination_id == principal.resource_id
     if principal.role == "ambulance":
-        return case_id == principal.resource_id
+        case = services.live.cases.get(case_id)
+        return case is not None and case.ambulance_id == principal.resource_id
     return False
 
 
@@ -96,8 +99,6 @@ def _scoped_state(services: Services, principal: Principal) -> StateOut:
     state = services.state()
     cases = [case for case in state.cases if _case_visible(services, principal, case.id, case.destination_id)]
     ambulance_ids = {case.id for case in cases}
-    if principal.role == "ambulance":
-        ambulance_ids = {principal.resource_id or ""}
     ambulances = [item for item in state.ambulances if principal.role == "patient" or principal.role == "dispatcher" or item.id in ambulance_ids or item.destination_id == principal.resource_id]
     events = [event for event in state.events if event.case_id is None or _case_visible(services, principal, event.case_id, event.hospital_id)]
     return state.model_copy(update={"cases": cases, "ambulances": ambulances, "events": events})
@@ -134,7 +135,6 @@ async def stream(request: Request, services: Svc, access_token: str) -> EventSou
                 elif event == "frame":
                     frame = FrameOut.model_validate_json(data)
                     ids = {case.id for case in services.live.cases.values() if _case_visible(services, principal, case.id, services.live.hospitals[services.live.city.hospitals[case.trip.hospital_index].id].id)}
-                    if principal.role == "ambulance": ids = {principal.resource_id or ""}
                     frame = frame.model_copy(update={"ambulances": [item for item in frame.ambulances if principal.role == "patient" or principal.role == "dispatcher" or item.id in ids or item.destination_id == principal.resource_id]})
                     data = frame.model_dump_json()
                 yield {"event": event, "data": data}
@@ -165,7 +165,10 @@ async def preview(body: PatientIn, services: Svc) -> Envelope[PreviewOut]:
 @router.post("/cases", status_code=201)
 async def create_case(body: CaseCreate, services: Changing, principal: PatientOrDispatcher) -> Envelope[CaseOut]:
     check_on_map(services, body.lat, body.lon)
-    case = services.live.create_case(to_patient(body.patient), body.lat, body.lon)
+    try:
+        case = services.live.create_case(to_patient(body.patient), body.lat, body.lon)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
     if principal.role == "patient":
         set_case_owner(services.log._engine, principal.id, case.id)
     services.changed()
@@ -188,7 +191,7 @@ async def get_case(case_id: str, services: Svc, principal: Annotated[Principal, 
 async def override(case_id: str, body: OverrideIn, services: Changing, principal: PatientOrAmbulanceOrDispatcher) -> Envelope[CaseOut]:
     if principal.role == "patient" and not owns_case(services.log._engine, principal, case_id):
         raise HTTPException(status_code=404, detail="No case called that for this account.")
-    if principal.role == "ambulance" and principal.resource_id != case_id:
+    if principal.role == "ambulance" and not _case_visible(services, principal, case_id):
         raise HTTPException(status_code=404, detail="No case called that for this account.")
     try:
         case = services.live.override(case_id, body.hospital_id)

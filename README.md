@@ -22,14 +22,15 @@ The backend requires a PostgreSQL database. For a new Neon database, run
 `sql/001_schema.sql`, `sql/002_seed_current_data.sql`, then
 `sql/003_hospital_enrollment_and_staff.sql`, then
 `sql/004_ambulance_fleet.sql`, then
-`sql/005_ambulance_account_profiles.sql`. If upgrading the existing schema, run the
+`sql/005_ambulance_account_profiles.sql`, then
+`sql/006_ambulance_glucose_equipment.sql`. If upgrading the existing schema, run the
 unapplied migrations in order; do not rerun the seed file.
 Set the Neon connection string as `DATABASE_URL`
 in the project-root `.env` file before starting the app. Hospital records and new user
 accounts are stored in PostgreSQL; passwords are saved as hashes.
 
 MedRoute now opens behind a sign-in screen with separate patient, hospital, doctor,
-ambulance and dispatcher workspaces. Patients can create a case and choose its hospital;
+ambulance and dispatcher workspaces. Patients can create a case and follow its dispatch;
 hospital staff can update their own hospital's acceptance, service availability, and ICU beds in service;
 ambulance accounts can maintain their own availability and crew notes. Patient accounts
 can register directly. Hospital and doctor accounts use their hospital's unique
@@ -39,6 +40,11 @@ Ambulance crew register with a fleet registration number, which can be claimed b
 Dispatcher enrollment still uses `MEDROUTE_DISPATCHER_INVITE_CODE` in the root `.env` file.
 Hospital and doctor accounts also need their hospital ID. Each account can access only
 its permitted dashboard actions and case records.
+
+For each patient call, MedRoute first matches an available ambulance using its base,
+response time, equipment, crew roles and the patient's urgency and measurements. The map
+shows that ambulance travelling to the patient; at pickup, the hospital recommender runs
+and sends the selected hospital the patient's record and the responding ambulance details.
 
 On any other system, or from a terminal:
 

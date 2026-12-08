@@ -51,6 +51,7 @@ def clock_label(minute: float) -> str:
 def patient_out(patient: Patient) -> PatientIn:
     vitals = patient.vitals
     return PatientIn(
+        name=patient.name,
         age=patient.age,
         sex=patient.sex,  # type: ignore[arg-type]
         category=patient.category,
@@ -64,6 +65,7 @@ def patient_out(patient: Patient) -> PatientIn:
             consciousness=vitals.consciousness,
             on_oxygen=vitals.on_oxygen,
             pain=vitals.pain,
+            blood_glucose_mg_dl=vitals.blood_glucose_mg_dl,
         ),
     )
 
@@ -226,6 +228,12 @@ def case_out(case: LiveCase, live: LiveWorld) -> CaseOut:
         created_minute=case.created_minute,
         created_clock=clock_label(case.created_minute),
         patient=patient_out(case.patient),
+        ambulance_id=case.ambulance_id,
+        ambulance_registration_no=case.ambulance_registration_no,
+        ambulance_type=case.ambulance_type,
+        ambulance_base_id=case.ambulance_base_id,
+        ambulance_base_name=live.hospitals[case.ambulance_base_id].name,
+        ambulance_match=list(case.ambulance_match),
         category_label=live.table.category_label(case.patient.category),
         assessment=assessment_out(case.assessment, case.rule_acuity),
         needs=needs_out(case.needs, live.table),

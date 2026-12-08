@@ -32,6 +32,7 @@ from app.live.state import (
     IN_CARE,
     OUTAGE,
     RESPONDING,
+    AmbulanceUnit,
     BackgroundAmbulance,
     Decision,
     LiveCase,
@@ -73,10 +74,12 @@ class LiveWorld:
         seed: int = 2026,
         start_minute: int = DEFAULT_START_MINUTE,
         background: bool = True,
+        ambulance_fleet: tuple[AmbulanceUnit, ...] = (),
     ) -> None:
         self.city, self.params, self.table = city, params, table
         self.travel, self.forecaster, self.severity = travel, forecaster, severity
         self.seed, self.start_minute, self.background_enabled = seed, start_minute, background
+        self.ambulance_fleet = ambulance_fleet
         self.info_delay = params.decision.info_delay_minutes
         self.hospitals = {h.id: h for h in city.hospitals}
         self._index = {h.id: i for i, h in enumerate(city.hospitals)}
@@ -207,6 +210,19 @@ class LiveWorld:
         self.world.set_icu_capacity(index, beds)
         self.review_all()
 
+    def set_ambulance_status(self, ambulance_id: str, status: str) -> None:
+        """Apply a crew's latest availability report to future vehicle matching."""
+        self.ambulance_fleet = tuple(
+            replace(vehicle, status=status) if vehicle.id == ambulance_id else vehicle
+            for vehicle in self.ambulance_fleet
+        )
+
+    def set_ambulance_unit(self, unit: AmbulanceUnit) -> None:
+        """Replace a database-backed vehicle after its crew updates resources."""
+        self.ambulance_fleet = tuple(
+            unit if vehicle.id == unit.id else vehicle for vehicle in self.ambulance_fleet
+        )
+
     def set_hospital_capabilities(self, hospital_id: str, capabilities: frozenset[str]) -> None:
         """Update the hospital's supported services and re-score moving ambulances."""
         index = self.city.hospital_index(hospital_id)
@@ -283,16 +299,22 @@ class LiveWorld:
     # ---------------------------------------------------------------- cases
 
     def create_case(self, patient: Patient, lat: float, lon: float) -> LiveCase:
-        """Dispatch a nearby hospital ambulance to the scene; choose a destination at pickup."""
+        """Dispatch the best available fleet ambulance; choose the hospital at pickup."""
         node = self.city.graph.nearest_node(lat, lon)
         assessment = self.severity.assess(patient)
         needs = self.table.needs_for(patient.category, assessment.acuity)
         number = self._next_case
-        self._next_case += 1
-
-        source_index = int(self._tables.from_minutes[:, node].argmin())
+        active_ambulances = {
+            case.ambulance_id
+            for case in self.cases.values()
+            if case.status in (RESPONDING, EN_ROUTE)
+        }
+        vehicle, source_index, match = self._select_ambulance(
+            patient, assessment.acuity, node, active_ambulances
+        )
         source = self.city.hospitals[source_index]
         trip = start_trip_from_hospital(self._tables, source_index, node)
+        self._next_case += 1
         case = LiveCase(
             id=f"C-{number:03d}",
             number=number,
@@ -304,6 +326,11 @@ class LiveWorld:
             created_minute=self.minute,
             status=RESPONDING,
             trip=trip,
+            ambulance_id=vehicle.id,
+            ambulance_registration_no=vehicle.registration_no,
+            ambulance_type=vehicle.ambulance_type,
+            ambulance_base_id=source.id,
+            ambulance_match=match,
             recommendation=None,
             explanation=None,
             decisions=(),
@@ -325,9 +352,91 @@ class LiveWorld:
                 self.minute,
                 "dispatch",
                 source.id,
-                f"Ambulance dispatched from {source.name} to the scene.",
+                f"{vehicle.registration_no} dispatched from {source.name} to the scene. "
+                + "; ".join(match),
             ),
         )
+
+    def _select_ambulance(
+        self,
+        patient: Patient,
+        acuity: int,
+        scene_node: int,
+        active_ambulances: set[str],
+    ) -> tuple[AmbulanceUnit, int, tuple[str, ...]]:
+        """Rank free vehicles by equipment fit, crew skill, acuity support, then drive time."""
+        if not self.ambulance_fleet:
+            source_index = int(self._tables.from_minutes[:, scene_node].argmin())
+            hospital = self.city.hospitals[source_index]
+            fallback = AmbulanceUnit(
+                id=f"SIM-{hospital.id}",
+                registration_no=f"Simulation unit at {hospital.id}",
+                hospital_id=hospital.id,
+                ambulance_type="MICU" if acuity <= 2 else "ALS",
+                status="available",
+                spo2_monitor_count=1,
+                oxygen_cylinders=2,
+                crew_roles=("paramedic",),
+            )
+            return fallback, source_index, ("Closest simulated ambulance base",)
+
+        vitals = patient.vitals
+        required: list[str] = []
+        if vitals.spo2 <= 94 or vitals.on_oxygen:
+            required.append("pulse oximeter")
+        if vitals.spo2 <= 92 or vitals.on_oxygen:
+            required.append("oxygen cylinder")
+        if vitals.blood_glucose_mg_dl is not None and (
+            vitals.blood_glucose_mg_dl < 70 or vitals.blood_glucose_mg_dl > 250
+        ):
+            required.append("glucose meter")
+        if patient.category.value in {"respiratory", "trauma"} and acuity <= 2:
+            required.append("bag valve mask")
+
+        ranked: list[tuple[tuple[int, int, int, float, str], AmbulanceUnit, int, tuple[str, ...]]] = []
+        for vehicle in self.ambulance_fleet:
+            if vehicle.status != "available" or vehicle.id in active_ambulances:
+                continue
+            source_index = self._index.get(vehicle.hospital_id)
+            if source_index is None:
+                continue
+            inventory = {
+                supply.item_name.casefold(): supply
+                for supply in vehicle.supplies
+            }
+            missing: list[str] = []
+            for item_name in required:
+                supply = inventory.get(item_name.casefold())
+                has_item = bool(supply and supply.available and supply.quantity > 0)
+                if item_name == "pulse oximeter":
+                    has_item = (
+                        has_item if supply is not None else vehicle.spo2_monitor_count > 0
+                    )
+                elif item_name == "oxygen cylinder":
+                    has_item = has_item if supply is not None else vehicle.oxygen_cylinders > 0
+                if not has_item:
+                    missing.append(item_name)
+
+            unit_type = vehicle.ambulance_type.upper()
+            type_penalty = 0 if acuity > 2 or unit_type == "MICU" else 1 if unit_type == "ALS" else 2
+            paramedic = any("paramedic" in role.casefold() for role in vehicle.crew_roles)
+            crew_penalty = 0 if paramedic or acuity > 2 else 1
+            drive_min = float(self._tables.from_minutes[source_index, scene_node])
+            match = [f"{drive_min:.1f} min response from {self.city.hospitals[source_index].name}"]
+            if required:
+                equipped = [item for item in required if item not in missing]
+                match.append("Equipment matched: " + (", ".join(equipped) if equipped else "none required"))
+            if missing:
+                match.append("Missing onboard: " + ", ".join(missing))
+            if acuity <= 2:
+                match.append(f"{unit_type} support" + (" with paramedic crew" if paramedic else ""))
+            rank = (len(missing), type_penalty, crew_penalty, drive_min, vehicle.id)
+            ranked.append((rank, vehicle, source_index, tuple(match)))
+
+        if not ranked:
+            raise ValueError("No available ambulance can be dispatched right now.")
+        _, vehicle, source_index, match = min(ranked, key=lambda option: option[0])
+        return vehicle, source_index, match
 
     def override(self, case_id: str, hospital_id: str) -> LiveCase:
         """The crew chooses a different hospital. The system respects it from then on."""

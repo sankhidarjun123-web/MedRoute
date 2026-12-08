@@ -121,6 +121,8 @@ export interface AmbulanceProfile {
   vehicle_status: string
   hospital_id: string
   hospital_name: string
+  hospital_latitude: number | null
+  hospital_longitude: number | null
   spo2_monitor_available: boolean
   spo2_monitor_count: number
   onboard_oxygen_cylinders: number
@@ -130,13 +132,18 @@ export interface AmbulanceProfile {
   notes: string
 }
 
+export type AmbulanceProfileUpdate = Pick<AmbulanceProfile, 'status' | 'notes' | 'spo2_monitor_available' | 'spo2_monitor_count' | 'onboard_oxygen_cylinders'> & {
+  crew: { position: number; shift_status: string }[]
+  inventory: { item_name: string; quantity: number; available: boolean; expires_on: string | null }[]
+}
+
 export const api = {
   me: () => request<{ user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/me'),
   login: (username: string, password: string) => post<{ token: string; user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/login', { username, password }),
   register: (body: { email: string; username: string; password: string; role: string; resource_id?: string; invite_code?: string; enrollment_code?: string; ambulance_registration_no?: string }) =>
     post<{ token: string; user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/register', body),
   ambulanceProfile: (): Promise<AmbulanceProfile> => request('/api/portal/ambulance/profile'),
-  updateAmbulanceProfile: (body: { status: 'available' | 'on_duty' | 'maintenance'; notes: string }) =>
+  updateAmbulanceProfile: (body: AmbulanceProfileUpdate): Promise<AmbulanceProfile> =>
     request('/api/portal/ambulance/profile', { method: 'PUT', body: JSON.stringify(body) }),
   updateHospitalStatus: (body: { accepting?: boolean; capability?: string; capability_available?: boolean }): Promise<HospitalOut> =>
     request('/api/portal/hospital/status', { method: 'PUT', body: JSON.stringify(body) }),

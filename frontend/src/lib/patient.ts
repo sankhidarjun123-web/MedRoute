@@ -10,11 +10,13 @@ export type NumericField =
   | 'systolic_bp'
   | 'diastolic_bp'
   | 'spo2'
+  | 'blood_glucose_mg_dl'
   | 'temperature_c'
   | 'pain'
 
 /** Numbers are kept as text while typing, so a half-typed value is never "corrected". */
 export interface FormValues extends Record<NumericField, string> {
+  name: string
   sex: 'F' | 'M'
   category: Category
   consciousness: Consciousness
@@ -37,6 +39,7 @@ export const FIELD_RULES: Record<NumericField, FieldRule> = {
   systolic_bp: { label: 'Blood pressure', unit: 'mmHg', min: 40, max: 280, whole: true },
   diastolic_bp: { label: 'Lower blood pressure', unit: 'mmHg', min: 20, max: 180, whole: true },
   spo2: { label: 'Oxygen', unit: '%', min: 50, max: 100, whole: true },
+  blood_glucose_mg_dl: { label: 'Glucose', unit: 'mg/dL', min: 20, max: 600, whole: true },
   temperature_c: { label: 'Temperature', unit: '°C', min: 30, max: 43, whole: false },
   pain: { label: 'Pain', unit: 'of 10', min: 0, max: 10, whole: true },
 }
@@ -57,40 +60,52 @@ function fieldSchema(rule: FieldRule): z.ZodNumber {
   return rule.whole ? base.int({ error: `${rule.label} must be a whole number` }) : base
 }
 
-const NUMERIC_FIELDS = Object.keys(FIELD_RULES) as NumericField[]
+const numbersSchema = z.object({
+  age: fieldSchema(FIELD_RULES.age),
+  heart_rate: fieldSchema(FIELD_RULES.heart_rate),
+  resp_rate: fieldSchema(FIELD_RULES.resp_rate),
+  systolic_bp: fieldSchema(FIELD_RULES.systolic_bp),
+  diastolic_bp: fieldSchema(FIELD_RULES.diastolic_bp),
+  spo2: fieldSchema(FIELD_RULES.spo2),
+  blood_glucose_mg_dl: fieldSchema(FIELD_RULES.blood_glucose_mg_dl).optional(),
+  temperature_c: fieldSchema(FIELD_RULES.temperature_c),
+  pain: fieldSchema(FIELD_RULES.pain),
+})
 
-const numbersSchema = z.object(
-  Object.fromEntries(NUMERIC_FIELDS.map((field) => [field, fieldSchema(FIELD_RULES[field])])) as Record<
-    NumericField,
-    z.ZodNumber
-  >,
-)
+const NUMERIC_FIELDS = Object.keys(FIELD_RULES) as NumericField[]
 
 function toNumber(text: string): number {
   const trimmed = text.trim()
   return trimmed === '' ? Number.NaN : Number(trimmed)
 }
 
-export type FormErrors = Partial<Record<NumericField, string>>
+export type FormErrors = Partial<Record<NumericField | 'name', string>>
 
 export type ParsedForm = { ok: true; patient: PatientIn } | { ok: false; errors: FormErrors }
 
 /** Check the form and, if every field is sensible, build the patient to send. */
 export function parseForm(values: FormValues): ParsedForm {
-  const numbers = Object.fromEntries(NUMERIC_FIELDS.map((field) => [field, toNumber(values[field])]))
+  const numbers = Object.fromEntries(NUMERIC_FIELDS.map((field) => [
+    field,
+    field === 'blood_glucose_mg_dl' && values[field].trim() === '' ? undefined : toNumber(values[field]),
+  ]))
   const result = numbersSchema.safeParse(numbers)
+  const errors: FormErrors = {}
+  if (values.name.trim() === '') errors.name = 'Enter the patient name'
   if (!result.success) {
-    const errors: FormErrors = {}
     for (const issue of result.error.issues) {
       const field = issue.path[0] as NumericField
       errors[field] ??= issue.message
     }
+  }
+  if (Object.keys(errors).length > 0 || !result.success) {
     return { ok: false, errors }
   }
   const { age, ...vitals } = result.data
   return {
     ok: true,
     patient: {
+      name: values.name.trim(),
       age,
       sex: values.sex,
       category: values.category,
@@ -110,6 +125,7 @@ export const DEFAULT_PATIENT: PatientIn = {
     systolic_bp: 120,
     diastolic_bp: 80,
     spo2: 98,
+    blood_glucose_mg_dl: undefined,
     temperature_c: 37,
     consciousness: 'alert',
     on_oxygen: false,
@@ -121,6 +137,7 @@ export const DEFAULT_PATIENT: PatientIn = {
 export function toForm(patient: PatientIn): FormValues {
   const { vitals } = patient
   return {
+    name: patient.name && patient.name !== 'Patient' ? patient.name : '',
     age: String(patient.age),
     sex: patient.sex,
     category: patient.category,
@@ -129,6 +146,7 @@ export function toForm(patient: PatientIn): FormValues {
     systolic_bp: String(vitals.systolic_bp),
     diastolic_bp: String(vitals.diastolic_bp),
     spo2: String(vitals.spo2),
+    blood_glucose_mg_dl: vitals.blood_glucose_mg_dl === undefined || vitals.blood_glucose_mg_dl === null ? '' : String(vitals.blood_glucose_mg_dl),
     temperature_c: String(vitals.temperature_c),
     pain: String(vitals.pain),
     consciousness: vitals.consciousness,
@@ -138,4 +156,10 @@ export function toForm(patient: PatientIn): FormValues {
 
 export function sameForm(a: FormValues, b: FormValues): boolean {
   return (Object.keys(a) as (keyof FormValues)[]).every((key) => a[key] === b[key])
+}
+
+export function sameClinicalForm(a: FormValues, b: FormValues): boolean {
+  return (Object.keys(a) as (keyof FormValues)[])
+    .filter((key) => key !== 'name')
+    .every((key) => a[key] === b[key])
 }

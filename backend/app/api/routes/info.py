@@ -162,7 +162,7 @@ async def ask_assistant(
         if case and principal.role in ("hospital", "doctor"):
             visible = services.city.hospitals[case.trip.hospital_index].id == principal.resource_id
         if case and principal.role == "ambulance":
-            visible = body.case_id == principal.resource_id
+            visible = case.ambulance_id == principal.resource_id
         if not case or not visible:
             raise HTTPException(status_code=404, detail="No case called that for this account.")
     services.chat.check(client_of(request))

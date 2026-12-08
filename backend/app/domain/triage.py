@@ -140,6 +140,11 @@ def red_flags(patient: Patient) -> tuple[tuple[str, int], ...]:
         flags.append(("Needs specialist assessment", 3))
     if vitals.pain >= SEVERE_PAIN:
         flags.append(("Severe pain", 3))
+    if vitals.blood_glucose_mg_dl is not None:
+        if vitals.blood_glucose_mg_dl < 54:
+            flags.append(("Measured glucose below 54 mg/dL", 2))
+        elif vitals.blood_glucose_mg_dl < 70:
+            flags.append(("Measured glucose below 70 mg/dL", 3))
     return tuple(flags)
 
 
