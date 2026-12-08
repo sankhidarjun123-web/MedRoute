@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://medroute-u392.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
