@@ -71,7 +71,7 @@ export function Toasts() {
     <ol
       aria-live="polite"
       aria-label="Notifications"
-      className="pointer-events-none fixed right-5 bottom-5 z-[1200] flex flex-col gap-2 max-md:right-3 max-md:bottom-20 max-md:left-3"
+      className="pointer-events-none fixed right-5 bottom-5 z-[3000] flex flex-col gap-2 max-md:right-3 max-md:bottom-20 max-md:left-3"
     >
       {toasts.map((toast) => (
         <ToastCard key={toast.id} toast={toast} />
