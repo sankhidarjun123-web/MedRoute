@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { api, errorMessage } from '@/api/client'
 
@@ -21,8 +22,8 @@ export function readPortalUser(): PortalUser | null {
   }
 }
 
-export function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [role, setRole] = useState<Role>('patient')
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
@@ -55,7 +56,8 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="grid h-full place-items-center bg-surface-2 px-5 py-10">
+    <div className="auth-page grid min-h-dvh place-items-center bg-surface-2 px-5 py-10">
+      <Link to="/" className="auth-home">← Back to MedRoute</Link>
       <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-2xl border border-line-soft bg-surface p-7 shadow-xl">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-strong">MedRoute AI</p>

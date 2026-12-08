@@ -18,6 +18,7 @@ import { StartupScreen } from '@/components/StartupScreen'
 import { Toasts } from '@/components/ui/Toasts'
 import { WelcomeDialog } from '@/components/WelcomeDialog'
 import { AuthScreen, readPortalUser, type PortalUser } from '@/components/AuthScreen'
+import { LandingPage } from '@/components/LandingPage'
 import { AssistantDrawer } from '@/features/assistant/AssistantDrawer'
 import { DispatchView } from '@/features/dispatch/DispatchView'
 import { useLive } from '@/store/live'
@@ -52,7 +53,15 @@ export function App() {
 
 function AppContent() {
   const user = readPortalUser()
-  return user ? <Workspace user={user} /> : <AuthScreen />
+  const location = useLocation()
+  if (user) return <Workspace user={user} />
+  if (location.pathname === '/login' || location.pathname === '/signup') {
+    return <AuthScreen initialMode={location.pathname === '/signup' ? 'register' : 'login'} />
+  }
+  return <Routes>
+    <Route path="/" element={<LandingPage />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
 }
 
 const VIEW_PATHS: Record<View, string> = {
