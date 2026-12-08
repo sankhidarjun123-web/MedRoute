@@ -85,7 +85,12 @@ def update_hospital_status(body: HospitalUpdate, principal: HospitalUser, servic
         with Session(services.log._engine) as session:
             profile = session.get(HospitalProfileRow, hospital_id)
             if profile is None:
-                profile = HospitalProfileRow(hospital_id=hospital_id, accepting=True, updated_by=principal.id)
+                profile = HospitalProfileRow(
+                    hospital_id=hospital_id,
+                    accepting=True,
+                    unavailable_capabilities="[]",
+                    updated_by=principal.id,
+                )
             if body.accepting is not None:
                 profile.accepting = body.accepting
             unavailable = set(json.loads(profile.unavailable_capabilities))
