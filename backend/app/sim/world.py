@@ -32,7 +32,7 @@ class World:
         self.params = params
         self.minute = 0
         self._index = {h.id: i for i, h in enumerate(self.hospitals)}
-        self._sims = [HospitalSim(h.er_bays, h.icu_beds) for h in self.hospitals]
+        self._sims = [HospitalSim(h.er_bays, h.active_icu_beds) for h in self.hospitals]
         self._walkin_next = [0] * len(self.hospitals)
         self._icu_next = [0] * len(self.hospitals)
         self._started: dict[Hashable, int] = {}
@@ -56,7 +56,7 @@ class World:
         )
         stay = self.params.icu.mean_stay_minutes
         for hospital, sim in zip(self.hospitals, self._sims, strict=True):
-            for _ in range(round(hospital.icu_target_occupancy * hospital.icu_beds)):
+            for _ in range(round(hospital.icu_target_occupancy * hospital.active_icu_beds)):
                 sim.take_icu_bed(0, int(max(1, rng.exponential(stay))))
 
     def _record(self, index: int) -> None:
@@ -103,6 +103,12 @@ class World:
     def run_until(self, minute: int) -> None:
         while self.minute < minute:
             self.step()
+
+    def set_icu_capacity(self, hospital_index: int, beds: int) -> None:
+        """Change beds in service without resetting current occupancy."""
+        if beds < 0:
+            raise ValueError("ICU bed capacity cannot be negative")
+        self._sims[hospital_index].icu_beds = beds
 
     # ---------------------------------------------------------- patients in
 

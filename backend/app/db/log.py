@@ -1,9 +1,4 @@
-"""The decision log: a permanent record of every choice the system made.
-
-Stored with SQLAlchemy, so it works on SQLite (the default, no set-up needed) and on
-PostgreSQL (set MEDROUTE_DATABASE_URL). Writing to the log must never get in the way
-of dispatching an ambulance, so failures here are logged and swallowed.
-"""
+"""Shared SQLAlchemy metadata and the permanent decision log."""
 
 from __future__ import annotations
 
@@ -50,7 +45,11 @@ def make_engine(database_url: str) -> Engine:
         )
     if database_url.startswith(SQLITE_PREFIX):
         Path(database_url.removeprefix(SQLITE_PREFIX)).parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(database_url)
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return create_engine(database_url, pool_pre_ping=True)
 
 
 class DecisionLog:

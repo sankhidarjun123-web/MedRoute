@@ -87,7 +87,7 @@ function Row({ hospital }: { hospital: HospitalOut }) {
       </td>
       <td className="py-2.5 pr-5 text-right font-bold">{hospital.waiting}</td>
       <td className="py-2.5 pr-5 text-right">
-        <Beds free={hospital.icu_free} total={hospital.icu_beds} />
+        <Beds free={hospital.icu_free} total={hospital.icu_beds_available} />
       </td>
       <td className="py-2.5 pr-5 text-right font-bold">{hospital.inbound}</td>
       <td className="py-2.5 pr-5">

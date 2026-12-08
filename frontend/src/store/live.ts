@@ -9,7 +9,7 @@ import { create } from 'zustand'
 
 import type { AmbulanceOut, ClockOut, EventOut, FrameOut, LatLon, StateOut, Tone } from '@/api/types'
 
-export type View = 'dispatch' | 'crew' | 'desk' | 'hospitals' | 'evidence' | 'log'
+export type View = 'dispatch' | 'crew' | 'desk' | 'resources' | 'hospitals' | 'evidence' | 'log'
 export type Connection = 'connecting' | 'open' | 'lost'
 export type MapStyle = 'clean' | 'streets'
 export type Theme = 'dark' | 'light'

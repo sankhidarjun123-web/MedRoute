@@ -13,10 +13,11 @@ import { useLive } from '@/store/live'
 
 interface HeaderProps {
   meta: MetaOut
+  showSimulationTools?: boolean
 }
 
 /** The top of every screen: what this screen is, and the tools that are always to hand. */
-export function Header({ meta }: HeaderProps) {
+export function Header({ meta, showSimulationTools = true }: HeaderProps) {
   const view = useLive((store) => store.view)
   const setView = useLive((store) => store.setView)
   const demoActive = useLive((store) => store.state?.demo_active ?? false)
@@ -45,6 +46,7 @@ export function Header({ meta }: HeaderProps) {
         <span className="max-xl:hidden">
           <ImpactStrip />
         </span>
+        {showSimulationTools && <>
         <SimClock meta={meta} />
         <button
           type="button"
@@ -57,6 +59,7 @@ export function Header({ meta }: HeaderProps) {
           <span className="flex-1 text-left max-2xl:hidden">Search…</span>
           <kbd className="rounded-md border border-line px-1.5 font-mono text-2xs max-2xl:hidden">Ctrl K</kbd>
         </button>
+        </>}
         <AlertsMenu />
         <button
           type="button"
@@ -64,11 +67,11 @@ export function Header({ meta }: HeaderProps) {
           aria-label="Ask"
           title="Ask a question about a decision"
           onClick={() => setAssistantOpen(!assistantOpen)}
-          className="grid size-10 place-items-center rounded-full border border-line-soft bg-surface text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink max-sm:hidden aria-expanded:border-sign aria-expanded:bg-sign-tint aria-expanded:text-sign"
+          className={`grid size-10 place-items-center rounded-full border border-line-soft bg-surface text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink ${showSimulationTools ? 'max-sm:hidden' : ''} aria-expanded:border-sign aria-expanded:bg-sign-tint aria-expanded:text-sign`}
         >
           <MessageSquare className="size-[1.15rem]" aria-hidden />
         </button>
-        <Button
+        {showSimulationTools && <Button
           variant="primary"
           className="h-10 rounded-full px-4"
           icon={<Sparkles className="size-4" aria-hidden />}
@@ -76,7 +79,7 @@ export function Header({ meta }: HeaderProps) {
           onClick={() => void startDemo()}
         >
           <span className="max-sm:sr-only">{demoActive ? 'Restart guided demo' : 'Run guided demo'}</span>
-        </Button>
+        </Button>}
       </div>
     </header>
   )

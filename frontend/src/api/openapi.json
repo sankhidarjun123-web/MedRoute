@@ -1987,6 +1987,10 @@
       "type": "integer",
       "title": "Icu Beds"
      },
+     "icu_beds_available": {
+      "type": "integer",
+      "title": "Icu Beds Available"
+     },
      "capabilities": {
       "items": {
        "$ref": "#/components/schemas/CapabilityOut"
@@ -2043,6 +2047,7 @@
      "lon",
      "er_bays",
      "icu_beds",
+     "icu_beds_available",
      "capabilities",
      "load",
      "reported_load",

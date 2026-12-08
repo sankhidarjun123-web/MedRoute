@@ -120,8 +120,6 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         return _failure(500, "Something went wrong on the server. The details are in its log.")
 
     app.state.auth_secret = _auth_secret(settings)
-    app.state.hospital_invite_code = settings.hospital_invite_code
-    app.state.ambulance_invite_code = settings.ambulance_invite_code
     app.state.dispatcher_invite_code = settings.dispatcher_invite_code
 
     app.include_router(auth.router)

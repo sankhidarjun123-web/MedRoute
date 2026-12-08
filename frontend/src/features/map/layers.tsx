@@ -85,7 +85,7 @@ function HospitalTip({ hospital }: { hospital: HospitalOut }) {
             Load {percent(hospital.load)}, {hospital.waiting} waiting
           </span>
           <span className="block">
-            {hospital.icu_beds > 0 ? `ICU: ${hospital.icu_free} of ${hospital.icu_beds} free` : 'No ICU'}
+            {hospital.icu_beds_available > 0 ? `ICU: ${hospital.icu_free} of ${hospital.icu_beds_available} in service free` : 'No ICU beds in service'}
             {hospital.inbound > 0 && `, ${plural(hospital.inbound, 'ambulance')} inbound`}
           </span>
         </>

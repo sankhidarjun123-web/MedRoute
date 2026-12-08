@@ -18,15 +18,27 @@ This is a college prototype running on simulated data. It is not a medical devic
 
 Keep the black window open while you use the app. Close it to stop.
 
+The backend requires a PostgreSQL database. For a new Neon database, run
+`sql/001_schema.sql`, `sql/002_seed_current_data.sql`, then
+`sql/003_hospital_enrollment_and_staff.sql`, then
+`sql/004_ambulance_fleet.sql`, then
+`sql/005_ambulance_account_profiles.sql`. If upgrading the existing schema, run the
+unapplied migrations in order; do not rerun the seed file.
+Set the Neon connection string as `DATABASE_URL`
+in the project-root `.env` file before starting the app. Hospital records and new user
+accounts are stored in PostgreSQL; passwords are saved as hashes.
+
 MedRoute now opens behind a sign-in screen with separate patient, hospital, doctor,
 ambulance and dispatcher workspaces. Patients can create a case and choose its hospital;
-hospital staff can update their own hospital's acceptance and service availability;
+hospital staff can update their own hospital's acceptance, service availability, and ICU beds in service;
 ambulance accounts can maintain their own availability and crew notes. Patient accounts
-can register directly. To enroll staff, set `MEDROUTE_HOSPITAL_INVITE_CODE`,
-`MEDROUTE_AMBULANCE_INVITE_CODE` and `MEDROUTE_DISPATCHER_INVITE_CODE` in the root
-`.env` file. Hospital and doctor accounts also need their hospital ID; ambulance accounts
-need the linked ambulance/case ID. Each account can access only its permitted dashboard
-actions and case records.
+can register directly. Hospital and doctor accounts use their hospital's unique
+database enrollment code (select it from `hospitals` to distribute it to authorized staff).
+Migration `003` ends by listing each hospital's enrollment code.
+Ambulance crew register with a fleet registration number, which can be claimed by one account.
+Dispatcher enrollment still uses `MEDROUTE_DISPATCHER_INVITE_CODE` in the root `.env` file.
+Hospital and doctor accounts also need their hospital ID. Each account can access only
+its permitted dashboard actions and case records.
 
 On any other system, or from a terminal:
 
@@ -38,9 +50,9 @@ The first run sets everything up (a few minutes, once). After that it starts in 
 ten seconds. You need [Python 3.11+](https://www.python.org/downloads/),
 [Node.js 20+](https://nodejs.org) and [pnpm](https://pnpm.io/installation) installed.
 
-With internet, the map is a detailed street map (OpenStreetMap). Without it, the app
-switches by itself to a map drawn from road data stored in this project, so **the whole
-app still works with no internet connection**.
+With internet, the map is a detailed street map (OpenStreetMap). If map tiles are
+unavailable, it switches to road data stored in this project. The backend still needs
+network access to connect to PostgreSQL.
 
 ## Show it in three minutes
 

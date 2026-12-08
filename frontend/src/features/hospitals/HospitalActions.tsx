@@ -46,7 +46,7 @@ export function HospitalActions({ hospital, size = 'sm', short = false }: Hospit
         variant={icuFull ? 'soft' : 'quiet'}
         aria-pressed={Boolean(icuFull)}
         icon={<BedDouble className="size-3.5" aria-hidden />}
-        title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
+        title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds_available === 0 ? 'This hospital has no ICU beds in service' : 'Every remaining ICU bed is taken'}
         onClick={() => icuFull ? void action.run(() => api.removeIncident(icuFull.id)) : incident('icu_full')}
       >
         {icuFull ? 'Restore ICU' : short ? 'Fill ICU' : 'Fill ICU beds'}

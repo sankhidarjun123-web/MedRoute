@@ -6,6 +6,7 @@ type Role = 'patient' | 'hospital' | 'doctor' | 'ambulance'
 
 export interface PortalUser {
   id: number
+  email: string
   username: string
   role: Role
   resource_id: string | null
@@ -23,10 +24,12 @@ export function readPortalUser(): PortalUser | null {
 export function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [role, setRole] = useState<Role>('patient')
+  const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [resourceId, setResourceId] = useState('')
-  const [inviteCode, setInviteCode] = useState('')
+  const [ambulanceRegistration, setAmbulanceRegistration] = useState('')
+  const [enrollmentCode, setEnrollmentCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -37,7 +40,10 @@ export function AuthScreen() {
     try {
       const result = mode === 'login'
         ? await api.login(username, password)
-        : await api.register({ username, password, role, ...(role === 'patient' ? {} : { resource_id: resourceId, invite_code: inviteCode }) })
+        : await api.register({ email, username, password, role,
+          ...(role === 'hospital' || role === 'doctor' ? { resource_id: resourceId.trim().toUpperCase(), enrollment_code: enrollmentCode.trim() } : {}),
+          ...(role === 'ambulance' ? { ambulance_registration_no: ambulanceRegistration.trim().toUpperCase() } : {}),
+        })
       localStorage.setItem('medroute.token', result.token)
       localStorage.setItem('medroute.user', JSON.stringify(result.user))
       window.location.reload()
@@ -61,12 +67,14 @@ export function AuthScreen() {
             <option value="patient">Patient</option><option value="hospital">Hospital staff</option><option value="doctor">Doctor</option><option value="ambulance">Ambulance crew</option>
           </select>
         </label>}
-        <label className="block text-sm font-semibold">Username<input required minLength={3} autoComplete="username" className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={username} onChange={(event) => setUsername(event.target.value)} /></label>
+        {mode === 'register' && <label className="block text-sm font-semibold">Email<input required type="email" autoComplete="email" className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
+        <label className="block text-sm font-semibold">{mode === 'login' ? 'Username or email' : 'Username'}<input required minLength={mode === 'login' ? undefined : 3} autoComplete={mode === 'login' ? 'username' : 'username'} className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={username} onChange={(event) => setUsername(event.target.value)} /></label>
         <label className="block text-sm font-semibold">Password<input required minLength={10} type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-        {mode === 'register' && role !== 'patient' && <>
-          <label className="block text-sm font-semibold">Linked hospital or ambulance ID<input required className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={resourceId} onChange={(event) => setResourceId(event.target.value)} /></label>
-          <label className="block text-sm font-semibold">Enrollment code<input required type="password" className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} /></label>
+        {mode === 'register' && (role === 'hospital' || role === 'doctor') && <>
+          <label className="block text-sm font-semibold">Hospital ID<input required className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={resourceId} onChange={(event) => setResourceId(event.target.value)} /></label>
+          <label className="block text-sm font-semibold">Hospital enrollment code<input required type="text" maxLength={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5" value={enrollmentCode} onChange={(event) => setEnrollmentCode(event.target.value)} /></label>
         </>}
+        {mode === 'register' && role === 'ambulance' && <label className="block text-sm font-semibold">Ambulance registration number<input required autoComplete="off" className="mt-1.5 w-full rounded-control border border-line-soft bg-surface px-3 py-2.5 uppercase" value={ambulanceRegistration} onChange={(event) => setAmbulanceRegistration(event.target.value)} placeholder="MR-AMB-001" /></label>}
         {error && <p role="alert" className="rounded-control bg-warn-fill px-3 py-2 text-sm text-[#431407]">{error}</p>}
         <button disabled={busy} className="w-full rounded-control bg-brand px-4 py-3 font-bold text-white disabled:opacity-60">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
         <button type="button" className="w-full py-2 text-sm font-semibold text-brand-strong" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>

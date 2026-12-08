@@ -131,10 +131,10 @@ export default function DeskView() {
         />
         <StatTile
           icon={BedDouble}
-          tint={hospital.icu_beds > 0 && hospital.icu_free === 0 ? 'danger' : 'sign'}
+          tint={hospital.icu_beds_available > 0 && hospital.icu_free === 0 ? 'danger' : 'sign'}
           label="ICU beds free"
-          value={hospital.icu_beds === 0 ? 'None' : hospital.icu_free}
-          unit={hospital.icu_beds === 0 ? 'no ICU here' : `of ${hospital.icu_beds}`}
+          value={hospital.icu_beds_available === 0 ? 'None' : hospital.icu_free}
+          unit={hospital.icu_beds_available === 0 ? 'no ICU beds in service' : `of ${hospital.icu_beds_available} in service`}
         />
         <StatTile icon={Ambulance} tint="brand" label="Ambulances on the way" value={hospital.inbound} />
       </div>

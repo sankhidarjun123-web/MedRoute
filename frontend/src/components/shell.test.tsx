@@ -51,8 +51,8 @@ beforeEach(() => {
 })
 
 describe('the list of screens', () => {
-  it('has six screens, each with a name, a short name and a line saying what it is for', () => {
-    expect(SCREENS.map((item) => item.id)).toEqual(['dispatch', 'crew', 'desk', 'hospitals', 'evidence', 'log'])
+  it('has seven screens, each with a name, a short name and a line saying what it is for', () => {
+    expect(SCREENS.map((item) => item.id)).toEqual(['dispatch', 'crew', 'desk', 'resources', 'hospitals', 'evidence', 'log'])
     for (const item of SCREENS) {
       expect(item.label.length).toBeGreaterThan(0)
       expect(item.short.length).toBeLessThanOrEqual(item.label.length)
@@ -67,13 +67,14 @@ describe('the list of screens', () => {
 })
 
 describe('the side menu', () => {
-  it('names the six screens in plain words and marks the current one', async () => {
+  it('names the screens in plain words and marks the current one', async () => {
     render(<Sidebar />)
     const screens = within(screen.getByRole('navigation', { name: 'Screens' }))
     expect(screens.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
       'Dispatch',
       'Ambulance',
       'Hospital desk',
+      'Hospital management',
       'All hospitals',
       'Results',
       'History',

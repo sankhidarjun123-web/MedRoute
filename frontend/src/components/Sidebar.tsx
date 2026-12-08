@@ -62,7 +62,7 @@ function NavItem({ screen, badge }: { screen: Screen; badge: number }) {
 
 /**
  * The way around the app. A full menu on a wide screen, a narrow rail on a laptop and
- * a tab bar along the bottom of a phone: the same six screens every time.
+ * a tab bar along the bottom of a phone: one screen list for every layout.
  */
 export function Sidebar({ role = 'dispatcher', username = 'Operations' }: { role?: string; username?: string } = {}) {
   const theme = useLive((store) => store.theme)
@@ -70,8 +70,8 @@ export function Sidebar({ role = 'dispatcher', username = 'Operations' }: { role
   const setWelcomeOpen = useLive((store) => store.setWelcomeOpen)
   const onTheRoad = useCases().filter((item) => item.status === 'en_route' || item.status === 'responding').length
   const allowed = role === 'patient' ? ['dispatch', 'hospitals']
-    : role === 'hospital' ? ['desk', 'hospitals']
-      : role === 'doctor' ? ['desk']
+    : role === 'hospital' ? ['desk', 'resources', 'hospitals']
+      : role === 'doctor' ? ['desk', 'resources']
       : role === 'ambulance' ? ['crew'] : SCREENS.map((screen) => screen.id)
 
   return (

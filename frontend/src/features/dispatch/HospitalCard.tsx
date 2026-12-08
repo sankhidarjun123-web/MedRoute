@@ -67,7 +67,7 @@ export function HospitalCard() {
         <div>
           <dt className="text-ink-3">ICU beds free</dt>
           <dd className="text-base font-bold">
-            {hospital.icu_beds === 0 ? 'None' : `${hospital.icu_free} of ${hospital.icu_beds}`}
+            {hospital.icu_beds_available === 0 ? 'None' : `${hospital.icu_free} of ${hospital.icu_beds_available}`}
           </dd>
         </div>
         <div>

@@ -19,7 +19,7 @@ from app.routing.roads import major_road_lines
 def test_settings_have_safe_defaults() -> None:
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.gemini_api_key is None
-    assert settings.database_url.startswith("sqlite:///")
+    assert settings.database_url is None
     assert settings.forecaster == "xgb"
 
 

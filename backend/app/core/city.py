@@ -1,4 +1,4 @@
-"""Loads the city: its road graph and its hospitals."""
+"""Loads road geometry from disk and city/hospital records from PostgreSQL."""
 
 from __future__ import annotations
 
@@ -8,8 +8,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
-from app.core.params import CONFIG_DIR, DATA_DIR, MINUTES_PER_DAY, load_world_params
+from app.db.models import CitySettingsRow, HospitalCapabilityRow, HospitalRow
+from app.core.params import DATA_DIR, MINUTES_PER_DAY, load_world_params
 from app.domain.models import Hospital
 from app.routing.graph import RoadGraph, grid_city
 
@@ -25,6 +29,7 @@ class _HospitalRecord(BaseModel):
     node: int = Field(ge=0)
     er_bays: int = Field(gt=0)
     icu_beds: int = Field(ge=0)
+    icu_beds_available: int | None = Field(default=None, ge=0)
     capabilities: tuple[str, ...]
     daily_walkins: float = Field(gt=0)
     icu_target_occupancy: float = Field(ge=0, lt=1)
@@ -39,6 +44,7 @@ class _HospitalRecord(BaseModel):
             kind=self.kind,
             er_bays=self.er_bays,
             icu_beds=self.icu_beds,
+            icu_beds_available=self.icu_beds_available,
             capabilities=frozenset(self.capabilities),
             daily_walkins=self.daily_walkins,
             icu_target_occupancy=self.icu_target_occupancy,
@@ -111,10 +117,55 @@ def load_city_from(roads_path: Path, hospitals_path: Path) -> City:
     )
 
 
-@lru_cache(maxsize=1)
-def load_city() -> City:
-    """The real city built by tools/build_city.py."""
-    return load_city_from(DATA_DIR / "city" / "roads.npz", CONFIG_DIR / "hospitals.json")
+def load_city_from_database(roads_path: Path, engine: Engine) -> City:
+    """Load city and hospital master records from PostgreSQL."""
+    graph = RoadGraph.load(roads_path)
+    with Session(engine) as session:
+        city_row = session.get(CitySettingsRow, 1)
+        hospital_rows = list(
+            session.scalars(select(HospitalRow).order_by(HospitalRow.id)).all()
+        )
+        capability_rows = list(
+            session.scalars(select(HospitalCapabilityRow).order_by(
+                HospitalCapabilityRow.hospital_id, HospitalCapabilityRow.capability
+            )).all()
+        )
+        if city_row is None:
+            raise RuntimeError("No city settings were found. Run sql/002_seed_current_data.sql in Neon.")
+        if not hospital_rows:
+            raise RuntimeError("No hospitals were found. Run sql/002_seed_current_data.sql in Neon.")
+        city = _CityRecord.model_validate(
+            {
+                "name": city_row.name,
+                "lat": city_row.latitude,
+                "lon": city_row.longitude,
+                "radius_m": city_row.radius_m,
+            }
+        )
+        capabilities: dict[str, list[str]] = {}
+        for row in capability_rows:
+            capabilities.setdefault(row.hospital_id, []).append(row.capability)
+        hospitals = tuple(
+            _HospitalRecord.model_validate(
+                {
+                    "id": row.id,
+                    "name": row.name,
+                    "kind": row.kind,
+                    "lat": row.latitude,
+                    "lon": row.longitude,
+                    "node": row.node,
+                    "er_bays": row.er_bays,
+                    "icu_beds": row.icu_beds,
+                    "icu_beds_available": row.icu_beds_available,
+                    "capabilities": capabilities.get(row.id, []),
+                    "daily_walkins": row.daily_walkins,
+                    "icu_target_occupancy": row.icu_target_occupancy,
+                }
+            ).to_hospital()
+            for row in hospital_rows
+        )
+    _validate(graph, hospitals)
+    return City(city.name, city.lat, city.lon, city.radius_m, graph, hospitals)
 
 
 def _daily_walkins(load: float, bays: int) -> float:
@@ -184,6 +235,7 @@ def grid_test_city(size: int = 12) -> City:
             kind=kind,
             er_bays=bays,
             icu_beds=icu_beds,
+            icu_beds_available=icu_beds,
             capabilities=capabilities,
             daily_walkins=_daily_walkins(load, bays),
             icu_target_occupancy=0.75 if icu_beds else 0.0,

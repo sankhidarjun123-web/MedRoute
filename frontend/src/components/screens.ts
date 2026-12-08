@@ -1,5 +1,5 @@
 /** The app's screens: one list that the side menu, the page header and search all read. */
-import { Ambulance, ChartNoAxesColumn, History, Hospital, Network, Radio, type LucideIcon } from 'lucide-react'
+import { Ambulance, ChartNoAxesColumn, History, Hospital, Network, Radio, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 
 import type { View } from '@/store/live'
 
@@ -38,6 +38,14 @@ export const SCREENS: readonly Screen[] = [
     short: 'Desk',
     subtitle: 'What one hospital sees: who is on the way, and what it can report back.',
     icon: Hospital,
+    group: 'Live',
+  },
+  {
+    id: 'resources',
+    label: 'Hospital management',
+    short: 'Manage',
+    subtitle: 'Update ICU beds in service and hospital capabilities.',
+    icon: SlidersHorizontal,
     group: 'Live',
   },
   {

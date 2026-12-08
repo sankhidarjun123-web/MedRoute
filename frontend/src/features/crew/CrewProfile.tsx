@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { api, errorMessage } from '@/api/client'
+import { api, errorMessage, type AmbulanceProfile } from '@/api/client'
 import { Card } from '@/components/ui/Card'
 
 export function CrewProfile() {
@@ -8,9 +8,11 @@ export function CrewProfile() {
   const [notes, setNotes] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [profile, setProfile] = useState<AmbulanceProfile | null>(null)
 
   useEffect(() => {
     void api.ambulanceProfile().then((profile) => {
+      setProfile(profile)
       setStatus(profile.status as typeof status)
       setNotes(profile.notes)
     }).catch((error: unknown) => setMessage(errorMessage(error)))
@@ -30,7 +32,31 @@ export function CrewProfile() {
     }
   }
 
-  return <Card title="Your ambulance record" hint="Updates are saved to the ambulance linked to your account.">
+  return <Card title="Your ambulance" hint="Vehicle and crew details are loaded from the fleet database; your availability and notes are saved to your profile.">
+    {profile && <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <section className="rounded-control border border-line-soft bg-surface-2 p-3">
+        <h3 className="text-sm font-bold">Registered crew account</h3>
+        <p className="mt-1 text-sm">{profile.username} <span className="text-ink-3">· {profile.email}</span></p>
+        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-3">Assigned vehicle</p>
+        <p className="mt-1 font-bold">{profile.registration_no} <span className="font-medium text-ink-2">· {profile.ambulance_type}</span></p>
+        <p className="text-sm text-ink-2">{profile.hospital_name} ({profile.hospital_id})</p>
+        <p className="mt-3 text-sm">SpO₂ monitor: {profile.spo2_monitor_available ? `available (${profile.spo2_monitor_count})` : 'unavailable'}</p>
+        <p className="text-sm">Oxygen cylinders: {profile.onboard_oxygen_cylinders}</p>
+      </section>
+      <section className="rounded-control border border-line-soft bg-surface-2 p-3">
+        <h3 className="text-sm font-bold">Crew on this vehicle</h3>
+        {profile.crew.length ? <ul className="mt-2 space-y-2">{profile.crew.map((member) => <li key={member.position} className="text-sm">
+          <span className="font-semibold">{member.full_name}</span><span className="text-ink-2"> · {member.role.replaceAll('_', ' ')} · {member.shift_status.replaceAll('_', ' ')}</span>
+          {(member.phone || member.license_no) && <span className="block text-xs text-ink-3">{[member.phone, member.license_no].filter(Boolean).join(' · ')}</span>}
+        </li>)}</ul> : <p className="mt-2 text-sm text-ink-3">No crew entries recorded.</p>}
+      </section>
+      <section className="rounded-control border border-line-soft bg-surface-2 p-3 sm:col-span-2">
+        <h3 className="text-sm font-bold">Onboard supplies</h3>
+        {profile.inventory.length ? <ul className="mt-2 flex flex-wrap gap-2">{profile.inventory.map((item) => <li key={item.item_name} className="rounded-full border border-line-soft bg-surface px-3 py-1.5 text-sm">
+          {item.item_name}: <strong>{item.quantity} {item.unit}{item.quantity === 1 ? '' : 's'}</strong>{!item.available && <span className="text-warn"> · unavailable</span>}
+        </li>)}</ul> : <p className="mt-2 text-sm text-ink-3">No supply inventory recorded.</p>}
+      </section>
+    </div>}
     <form onSubmit={(event) => void save(event)} className="space-y-3">
       <label className="block text-sm font-semibold">Availability
         <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="mt-1 w-full rounded-control border border-line bg-surface px-3 py-2">

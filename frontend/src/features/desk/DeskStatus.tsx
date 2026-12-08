@@ -121,7 +121,7 @@ export function DeskStatus({ hospital }: { hospital: HospitalOut }) {
           variant={icuFull ? 'soft' : 'quiet'}
           aria-pressed={Boolean(icuFull)}
           icon={<BedDouble className="size-4" aria-hidden />}
-          title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds === 0 ? 'This hospital has no ICU' : 'Every remaining ICU bed is taken'}
+          title={icuFull ? 'Restore the ICU beds occupied by this simulation' : hospital.icu_beds_available === 0 ? 'This hospital has no ICU beds in service' : 'Every remaining ICU bed is taken'}
           onClick={() => void action.run(() => icuFull ? api.removeIncident(icuFull.id) : api.addIncident({ kind: 'icu_full', hospital_id: hospital.id }))}
         >
           {icuFull ? 'Restore ICU beds' : 'Report the ICU as full'}

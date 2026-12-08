@@ -97,10 +97,15 @@ class Hospital:
     capabilities: frozenset[str]
     daily_walkins: float
     icu_target_occupancy: float
+    icu_beds_available: int | None = None
+
+    @property
+    def active_icu_beds(self) -> int:
+        return self.icu_beds if self.icu_beds_available is None else self.icu_beds_available
 
     def icu_admissions_per_minute(self, mean_stay_minutes: float) -> float:
         """Rate of ICU admissions that keeps the unit near its usual occupancy."""
-        return self.icu_target_occupancy * self.icu_beds / mean_stay_minutes
+        return self.icu_target_occupancy * self.active_icu_beds / mean_stay_minutes
 
 
 @dataclass(frozen=True)
@@ -121,4 +126,4 @@ def er_load(status: HospitalStatus, hospital: Hospital) -> float:
 
 
 def icu_free(status: HospitalStatus, hospital: Hospital) -> int:
-    return max(0, hospital.icu_beds - status.icu_occupied)
+    return max(0, hospital.active_icu_beds - status.icu_occupied)

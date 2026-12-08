@@ -821,6 +821,8 @@ export interface components {
             er_bays: number;
             /** Icu Beds */
             icu_beds: number;
+            /** Icu Beds Available */
+            icu_beds_available: number;
             /** Capabilities */
             capabilities: components["schemas"]["CapabilityOut"][];
             /** Load */

@@ -11,7 +11,7 @@ from functools import lru_cache
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.params import DATA_DIR, REPO_ROOT
+from app.core.params import REPO_ROOT
 
 
 class Settings(BaseSettings):
@@ -27,7 +27,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = Field(default=8.0, gt=0)
 
-    database_url: str = f"sqlite:///{(DATA_DIR / 'medroute.sqlite3').as_posix()}"
+    database_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL", "MEDROUTE_DATABASE_URL"),
+    )
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     seed: int = 2026
@@ -37,9 +40,7 @@ class Settings(BaseSettings):
     background_ambulances: bool = True
     assistant_requests_per_minute: int = Field(default=20, gt=0)
 
-    # Set these environment variables to allow trusted staff to enroll accounts.
-    hospital_invite_code: str | None = None
-    ambulance_invite_code: str | None = None
+    # These environment variables authorize non-hospital operational accounts.
     dispatcher_invite_code: str | None = None
     auth_secret: str | None = None
 

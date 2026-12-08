@@ -195,6 +195,29 @@ class LiveWorld:
         except KeyError:
             raise CaseNotFound(case_id) from None
 
+    def set_icu_capacity(self, hospital_id: str, beds: int) -> None:
+        """Apply a persisted capacity change to routing and the live simulation."""
+        index = self.city.hospital_index(hospital_id)
+        hospital = replace(self.city.hospitals[index], icu_beds_available=beds)
+        hospitals = list(self.city.hospitals)
+        hospitals[index] = hospital
+        self.city = replace(self.city, hospitals=tuple(hospitals))
+        self.hospitals[hospital_id] = hospital
+        self.world.hospitals = tuple(hospitals)
+        self.world.set_icu_capacity(index, beds)
+        self.review_all()
+
+    def set_hospital_capabilities(self, hospital_id: str, capabilities: frozenset[str]) -> None:
+        """Update the hospital's supported services and re-score moving ambulances."""
+        index = self.city.hospital_index(hospital_id)
+        hospital = replace(self.city.hospitals[index], capabilities=capabilities)
+        hospitals = list(self.city.hospitals)
+        hospitals[index] = hospital
+        self.city = replace(self.city, hospitals=tuple(hospitals))
+        self.hospitals[hospital_id] = hospital
+        self.world.hospitals = tuple(hospitals)
+        self.review_all()
+
     def _between(self, a: str, b: str) -> float:
         return self._tables.between(self._index[a], self._index[b])
 

@@ -93,16 +93,61 @@ export interface AssistantRequest {
   history: ChatTurn[]
 }
 
+export interface HospitalResources {
+  id: string
+  name: string
+  kind: 'tertiary' | 'general' | 'community'
+  latitude: number
+  longitude: number
+  node: number
+  er_bays: number
+  icu_beds: number
+  icu_beds_total: number
+  icu_beds_available: number
+  daily_walkins: number
+  icu_target_occupancy: number
+  accepting: boolean
+  capabilities: { key: string; label: string; available: boolean }[]
+  capability_options: { key: string; label: string }[]
+}
+
+export interface AmbulanceProfile {
+  user_id: number
+  email: string
+  username: string
+  ambulance_id: string
+  registration_no: string
+  ambulance_type: string
+  vehicle_status: string
+  hospital_id: string
+  hospital_name: string
+  spo2_monitor_available: boolean
+  spo2_monitor_count: number
+  onboard_oxygen_cylinders: number
+  crew: { position: number; full_name: string; role: string; phone: string | null; license_no: string | null; shift_status: string }[]
+  inventory: { item_name: string; quantity: number; unit: string; available: boolean; expires_on: string | null }[]
+  status: 'available' | 'on_duty' | 'maintenance'
+  notes: string
+}
+
 export const api = {
-  me: () => request<{ user: { id: number; username: string; role: string; resource_id: string | null } }>('/api/auth/me'),
-  login: (username: string, password: string) => post<{ token: string; user: { id: number; username: string; role: string; resource_id: string | null } }>('/api/auth/login', { username, password }),
-  register: (body: { username: string; password: string; role: string; resource_id?: string; invite_code?: string }) =>
-    post<{ token: string; user: { id: number; username: string; role: string; resource_id: string | null } }>('/api/auth/register', body),
-  ambulanceProfile: (): Promise<{ resource_id: string; status: string; notes: string }> => request('/api/portal/ambulance/profile'),
+  me: () => request<{ user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/me'),
+  login: (username: string, password: string) => post<{ token: string; user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/login', { username, password }),
+  register: (body: { email: string; username: string; password: string; role: string; resource_id?: string; invite_code?: string; enrollment_code?: string; ambulance_registration_no?: string }) =>
+    post<{ token: string; user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/register', body),
+  ambulanceProfile: (): Promise<AmbulanceProfile> => request('/api/portal/ambulance/profile'),
   updateAmbulanceProfile: (body: { status: 'available' | 'on_duty' | 'maintenance'; notes: string }) =>
     request('/api/portal/ambulance/profile', { method: 'PUT', body: JSON.stringify(body) }),
   updateHospitalStatus: (body: { accepting?: boolean; capability?: string; capability_available?: boolean }): Promise<HospitalOut> =>
     request('/api/portal/hospital/status', { method: 'PUT', body: JSON.stringify(body) }),
+  hospitalResources: (): Promise<HospitalResources> =>
+    request('/api/portal/hospital/resources'),
+  updateHospitalResources: (body: { icu_beds_available: number }): Promise<HospitalResources> =>
+    request('/api/portal/hospital/resources', { method: 'PUT', body: JSON.stringify(body) }),
+  updateHospitalCapabilities: (body: { capabilities: { key: string; available: boolean }[] }): Promise<HospitalResources> =>
+    request('/api/portal/hospital/capabilities', { method: 'PUT', body: JSON.stringify(body) }),
+  rotateHospitalEnrollmentCode: (): Promise<{ enrollment_code: string }> =>
+    post('/api/portal/hospital/enrollment-code/rotate'),
   meta: (): Promise<MetaOut> => request('/api/meta'),
   state: (): Promise<StateOut> => request('/api/state'),
   roads: (): Promise<RoadsOut> => request('/api/roads'),

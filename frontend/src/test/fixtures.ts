@@ -155,6 +155,7 @@ export function hospital(overrides: Partial<HospitalOut> = {}): HospitalOut {
     inbound: 1,
     trend: [0.9, 0.95, 1.0, 1.02, 1.05, 1.08, 1.1, 1.12, 1.15, 1.16, 1.18, 1.2, 1.17],
     ...overrides,
+    icu_beds_available: overrides.icu_beds_available ?? overrides.icu_beds ?? 30,
   }
 }
 

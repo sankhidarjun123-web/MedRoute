@@ -293,6 +293,7 @@ def hospitals_out(live: LiveWorld) -> list[HospitalOut]:
                 lon=hospital.lon,
                 er_bays=hospital.er_bays,
                 icu_beds=hospital.icu_beds,
+                icu_beds_available=hospital.active_icu_beds,
                 capabilities=[
                     CapabilityOut(
                         key=c, label=live.table.capability_label(c), available=c not in down

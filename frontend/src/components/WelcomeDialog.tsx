@@ -29,7 +29,7 @@ const STEPS = [
  * The first thing a new visitor sees: what the product is for, in one sentence and three
  * steps, with one obvious thing to do next.
  */
-export function WelcomeDialog() {
+export function WelcomeDialog({ showDemo = true }: { showDemo?: boolean }) {
   const open = useLive((store) => store.welcomeOpen)
   const setOpen = useLive((store) => store.setWelcomeOpen)
   const setView = useLive((store) => store.setView)
@@ -95,7 +95,7 @@ export function WelcomeDialog() {
         </ol>
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button
+          {showDemo && <Button
             ref={primary}
             variant="primary"
             size="lg"
@@ -104,7 +104,7 @@ export function WelcomeDialog() {
             onClick={() => void watchDemo()}
           >
             Watch the one-minute demo
-          </Button>
+          </Button>}
           <Button size="lg" variant="ghost" onClick={() => setOpen(false)}>
             Explore on my own
           </Button>

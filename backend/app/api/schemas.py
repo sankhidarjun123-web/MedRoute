@@ -235,6 +235,7 @@ class HospitalOut(BaseModel):
     lon: float
     er_bays: int
     icu_beds: int
+    icu_beds_available: int
     capabilities: list[CapabilityOut]
     load: float  # true load right now
     reported_load: float  # what the last status report said

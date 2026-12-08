@@ -3,25 +3,25 @@
 from __future__ import annotations
 
 import itertools
-import json
 import time
 from collections import defaultdict, deque
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from fastapi import HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.schemas import StateOut
 from app.api.serialize import frame_out, state_out
-from app.core.city import City, load_city
-from app.core.params import load_world_params
+from app.core.city import City, load_city_from_database
+from app.core.params import DATA_DIR, load_world_params
 from app.core.settings import Settings
 from app.db.log import DecisionLog, make_engine
 from app.domain.requirements import load_requirements
 from app.live.demo import GuidedDemo
 from app.live.runner import LiveRunner
 from app.live.world import LiveWorld
-from sqlalchemy.orm import Session
 from app.llm.assistant import Assistant
 from app.llm.base import ChatModel
 from app.llm.narrator import Narrator
@@ -96,7 +96,23 @@ def _language_model(settings: Settings) -> ChatModel | None:
 def build_services(
     settings: Settings, city: City | None = None, model: ChatModel | None = None
 ) -> Services:
-    city = city or load_city()
+    if not settings.database_url:
+        raise RuntimeError("Set DATABASE_URL to your PostgreSQL connection string before starting MedRoute.")
+    if city is None and not settings.database_url.startswith(
+        ("postgresql://", "postgresql+psycopg://", "postgres://")
+    ):
+        raise RuntimeError("MedRoute requires PostgreSQL. Set DATABASE_URL to your Neon connection string.")
+
+    # Import every mapped table before create_all; the SQL files in /sql are the
+    # canonical Neon schema and seed data, while create_all supports fresh local setup.
+    from app.auth import AccountRow, CaseOwnerRow
+    from app.api.routes.portals import AmbulanceProfileRow
+    from app.db.models import CitySettingsRow, HospitalCapabilityRow, HospitalRow
+
+    _ = AccountRow, CaseOwnerRow, AmbulanceProfileRow, CitySettingsRow
+    _ = HospitalCapabilityRow, HospitalRow
+    log = DecisionLog(make_engine(settings.database_url))
+    city = city or load_city_from_database(DATA_DIR / "city" / "roads.npz", log._engine)
     params = load_world_params()
     travel = TravelTimes(city.graph, [h.node for h in city.hospitals], params.traffic)
     live = LiveWorld(
@@ -109,22 +125,25 @@ def build_services(
         seed=settings.seed,
         background=settings.background_ambulances,
     )
-    # Register account and portal records before the shared SQL schema is created.
-    from app.auth import AccountRow, CaseOwnerRow
-    from app.api.routes.portals import HospitalProfileRow
     from app.live import interventions
 
-    _ = AccountRow, CaseOwnerRow
-    log = DecisionLog(make_engine(settings.database_url))
-    # Apply hospital-owned operational records after creating the schema.
+    # Restore persisted acceptance and capability availability into the live world.
     with Session(log._engine) as session:
-        profiles = list(session.query(HospitalProfileRow).all())
-    for profile in profiles:
-        if profile.hospital_id not in live.hospitals:
-            continue
-        live.world.set_accepting(city.hospital_index(profile.hospital_id), profile.accepting)
-        for capability in json.loads(profile.unavailable_capabilities):
-            interventions.set_capability(live, profile.hospital_id, capability, False)
+        hospitals = list(session.scalars(select(HospitalRow)).all())
+        unavailable = list(
+            session.scalars(
+                select(HospitalCapabilityRow).where(
+                    HospitalCapabilityRow.available.is_(False),
+                    HospitalCapabilityRow.capability != "emergency",
+                )
+            ).all()
+        )
+    for hospital in hospitals:
+        if hospital.id in live.hospitals:
+            live.world.set_accepting(city.hospital_index(hospital.id), hospital.accepting)
+    for capability in unavailable:
+        if capability.hospital_id in live.hospitals:
+            interventions.set_capability(live, capability.hospital_id, capability.capability, False)
     live.on_decision(log.record)
 
     runner = LiveRunner(live, settings.speed)
