@@ -1,12 +1,14 @@
 /** Keeps the store in step with the backend over one server-sent-events connection. */
 import { useEffect } from 'react'
 
+import { API_BASE_URL } from './client'
 import type { FrameOut, StateOut } from './types'
 import { useLive } from '@/store/live'
 
 function streamUrl(): string {
   const token = localStorage.getItem('medroute.token')
-  return token ? `/api/stream?access_token=${encodeURIComponent(token)}` : '/api/stream'
+  const path = token ? `/api/stream?access_token=${encodeURIComponent(token)}` : '/api/stream'
+  return `${API_BASE_URL}${path}`
 }
 /** Waits between attempts to rebuild a dead connection: quick at first, then steady. */
 const RETRY_MS = [1000, 2000, 4000]

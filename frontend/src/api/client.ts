@@ -18,12 +18,7 @@ import type { Evidence } from '@/features/evidence/types'
 const UNREACHABLE = "Can't reach the MedRoute server. Check that the backend is running."
 /** Gateway errors returned when the backend is down. */
 const GATEWAY_ERRORS = new Set([502, 503, 504])
-const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-// const API_BASE_URL = localHost
-//   ? (import.meta.env.DEV ? (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8700') : '')
-//   : 'https://medroute-u392.onrender.com'
-
-  const API_BASE_URL = 'https://medroute-u392.onrender.com'
+export const API_BASE_URL = 'https://medroute-u392.onrender.com'
 
 export class ApiError extends Error {
   readonly status: number
