@@ -656,7 +656,7 @@ class LiveWorld:
             "case",
             "info",
             f"{case.id} picked up; heading to {self.hospitals[chosen].name}",
-            explanation.headline,
+            f"{case.patient.name} is onboard {case.ambulance_registration_no} ({case.ambulance_type}). {explanation.headline}",
             case.id,
             chosen,
         )

@@ -1,10 +1,12 @@
 import { Ambulance, CircleCheck, MapPinned, XCircle } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
-import { api } from '@/api/client'
+import { api, type HospitalNotification } from '@/api/client'
 import { useAction } from '@/api/hooks'
 import type { AmbulanceOut, CaseOut, HospitalOut } from '@/api/types'
+import { readPortalUser } from '@/components/AuthScreen'
 import { AcuityTag } from '@/components/ui/AcuityTag'
 import { Button } from '@/components/ui/Button'
 import { Card, Chip } from '@/components/ui/Card'
@@ -45,7 +47,7 @@ interface PatientCardProps {
 }
 
 /** One of our patients on the way: everything the team needs to get ready, and two answers. */
-function PatientCard({ item, hospital, eta }: PatientCardProps) {
+function PatientCard({ item, hospital, eta, notification }: PatientCardProps & { notification?: HospitalNotification }) {
   const answer = useAction()
   const openCase = useLive((store) => store.openCase)
   const [asking, setAsking] = useState(false)
@@ -71,6 +73,7 @@ function PatientCard({ item, hospital, eta }: PatientCardProps) {
       </div>
 
       <p className="mt-2.5 text-xs leading-snug text-ink-2">{vitalsLine(item)}.</p>
+      {notification && <AmbulanceDetails notification={notification} />}
       {(must.length > 0 || may.length > 0) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {must.map((need) => (
@@ -130,6 +133,39 @@ function PatientCard({ item, hospital, eta }: PatientCardProps) {
   )
 }
 
+function AmbulanceDetails({ notification }: { notification: HospitalNotification }) {
+  const { ambulance } = notification
+  return (
+    <div className="mt-2 rounded-control border border-line-soft bg-surface px-3 py-2 text-xs">
+      <p className="font-bold">Ambulance {ambulance.registration_no} · {ambulance.type}</p>
+      <p className="mt-0.5 text-ink-2">Based at {ambulance.base_name}</p>
+      <p className="mt-1 text-ink-2">
+        Crew: {ambulance.crew.length ? ambulance.crew.map((member) => `${member.name} (${member.role})`).join(', ') : 'No crew details registered'}
+      </p>
+      <p className="mt-0.5 text-ink-2">
+        Onboard: {ambulance.equipment.length ? ambulance.equipment.map((item) => `${item.quantity} ${item.unit ?? ''} ${item.name}`.trim()).join(', ') : 'No equipment details registered'}
+      </p>
+    </div>
+  )
+}
+
+function SavedNotice({ notification }: { notification: HospitalNotification }) {
+  return (
+    <li className="rounded-[1rem] border border-line-soft bg-surface-2 p-3.5">
+      <div className="flex items-start gap-3">
+        <AcuityTag acuity={notification.acuity} size="md" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold">{notification.patient.name} · {notification.case_id}</p>
+          <p className="text-xs text-ink-2">{notification.patient.age} years · {notification.patient.sex} · {notification.patient.category}</p>
+          <p className="mt-1 text-xs font-semibold text-brand-strong">Saved hospital notification · {notification.status.replace('_', ' ')}</p>
+        </div>
+        <Eta value={notification.eta_min} />
+      </div>
+      <AmbulanceDetails notification={notification} />
+    </li>
+  )
+}
+
 function OtherAmbulance({ ambulance }: { ambulance: AmbulanceOut }) {
   return (
     <li className="flex items-center gap-3 rounded-control px-2 py-1.5">
@@ -145,11 +181,22 @@ function OtherAmbulance({ ambulance }: { ambulance: AmbulanceOut }) {
 
 /** Who is coming: the patients this hospital can prepare for before they arrive. */
 export function IncomingList({ hospital }: IncomingListProps) {
+  const user = readPortalUser()
+  const notifications = useQuery({
+    queryKey: ['hospital-notifications', hospital.id],
+    queryFn: api.hospitalNotifications,
+    enabled: (user?.role === 'hospital' || user?.role === 'doctor') && user?.resource_id === hospital.id,
+    refetchInterval: 5000,
+  })
   const inbound = useInbound(hospital.id)
   const cases = useCases()
   const ours = cases.filter((item) => item.status === 'en_route' && item.destination_id === hospital.id)
   const others = inbound.filter((ambulance) => ambulance.kind === 'background')
   const etaOf = (item: CaseOut): number => inbound.find((ambulance) => ambulance.id === item.id)?.eta_min ?? item.eta_min
+  const noticeByCase = new Map((notifications.data ?? []).map((item) => [item.case_id, item]))
+  const savedOnly = (notifications.data ?? []).filter((item) =>
+    ['incoming', 'ready'].includes(item.status) && !ours.some((live) => live.id === item.case_id),
+  )
 
   return (
     <Card
@@ -160,11 +207,11 @@ export function IncomingList({ hospital }: IncomingListProps) {
       headingId="incoming-heading"
       action={
         <span className="rounded-full bg-brand-tint px-2.5 py-0.5 text-xs font-bold text-brand-strong">
-          {ours.length + others.length}
+          {ours.length + others.length + savedOnly.length}
         </span>
       }
     >
-      {ours.length === 0 && others.length === 0 && (
+      {ours.length === 0 && others.length === 0 && savedOnly.length === 0 && (
         <p className="rounded-control border border-dashed border-line px-3 py-6 text-center text-sm text-ink-2">
           No ambulance is heading here right now.
           <span className="mt-1 block text-xs text-ink-3">
@@ -175,8 +222,13 @@ export function IncomingList({ hospital }: IncomingListProps) {
       {ours.length > 0 && (
         <ul className="space-y-2.5" aria-label="Patients sent by MedRoute">
           {ours.map((item) => (
-            <PatientCard key={item.id} item={item} hospital={hospital} eta={etaOf(item)} />
+            <PatientCard key={item.id} item={item} hospital={hospital} eta={etaOf(item)} notification={noticeByCase.get(item.id)} />
           ))}
+        </ul>
+      )}
+      {savedOnly.length > 0 && (
+        <ul className="mt-2.5 space-y-2.5" aria-label="Saved hospital notifications">
+          {savedOnly.map((item) => <SavedNotice key={item.id} notification={item} />)}
         </ul>
       )}
       {others.length > 0 && (

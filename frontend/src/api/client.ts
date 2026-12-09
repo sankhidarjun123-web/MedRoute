@@ -138,6 +138,26 @@ export type AmbulanceProfileUpdate = Pick<AmbulanceProfile, 'status' | 'notes' |
   inventory: { item_name: string; quantity: number; available: boolean; expires_on: string | null }[]
 }
 
+export interface HospitalNotification {
+  id: number
+  case_id: string
+  hospital_id: string
+  status: 'incoming' | 'ready' | 'arrived' | 'in_care'
+  patient: PatientIn
+  ambulance: {
+    id: string
+    registration_no: string
+    type: string
+    base_name: string
+    crew: { name: string; role: string }[]
+    equipment: { name: string; quantity: number; unit?: string }[]
+    match: string[]
+  }
+  acuity: number
+  eta_min: number
+  created_at: string | null
+}
+
 export const api = {
   me: () => request<{ user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/me'),
   login: (username: string, password: string) => post<{ token: string; user: { id: number; email: string; username: string; role: string; resource_id: string | null } }>('/api/auth/login', { username, password }),
@@ -150,6 +170,8 @@ export const api = {
     request('/api/portal/hospital/status', { method: 'PUT', body: JSON.stringify(body) }),
   hospitalResources: (): Promise<HospitalResources> =>
     request('/api/portal/hospital/resources'),
+  hospitalNotifications: (): Promise<HospitalNotification[]> =>
+    request('/api/portal/hospital/notifications'),
   updateHospitalResources: (body: { icu_beds_available: number }): Promise<HospitalResources> =>
     request('/api/portal/hospital/resources', { method: 'PUT', body: JSON.stringify(body) }),
   updateHospitalCapabilities: (body: { capabilities: { key: string; available: boolean }[] }): Promise<HospitalResources> =>

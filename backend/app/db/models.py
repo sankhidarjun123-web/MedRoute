@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, SmallInteger, String, func
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, SmallInteger, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.log import Base
@@ -112,5 +112,23 @@ class AmbulanceProfileRow(Base):
     username: Mapped[str] = mapped_column(String(80))
     status: Mapped[str] = mapped_column(String(20), default="available")
     notes: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class HospitalNotificationRow(Base):
+    """Durable snapshot of a patient and ambulance sent to a hospital."""
+
+    __tablename__ = "hospital_notifications"
+    __table_args__ = (UniqueConstraint("case_id", "hospital_id", name="uq_hospital_notification_case"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    case_id: Mapped[str] = mapped_column(String(16), index=True)
+    hospital_id: Mapped[str] = mapped_column(ForeignKey("hospitals.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="incoming")
+    patient: Mapped[dict] = mapped_column(JSON)
+    ambulance: Mapped[dict] = mapped_column(JSON)
+    acuity: Mapped[int] = mapped_column(Integer)
+    eta_min: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

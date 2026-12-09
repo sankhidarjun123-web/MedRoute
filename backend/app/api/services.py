@@ -113,12 +113,14 @@ def build_services(
         AmbulanceRow,
         CitySettingsRow,
         HospitalCapabilityRow,
+        HospitalNotificationRow,
         HospitalRow,
     )
     from app.live.state import AmbulanceSupply, AmbulanceUnit
 
     _ = AccountRow, CaseOwnerRow, AmbulanceProfileRow, CitySettingsRow
-    _ = AmbulanceCrewRow, AmbulanceInventoryRow, AmbulanceRow, HospitalCapabilityRow, HospitalRow
+    _ = AmbulanceCrewRow, AmbulanceInventoryRow, AmbulanceRow, HospitalCapabilityRow
+    _ = HospitalNotificationRow, HospitalRow
     log = DecisionLog(make_engine(settings.database_url))
     city = city or load_city_from_database(DATA_DIR / "city" / "roads.npz", log._engine)
     with Session(log._engine) as session:
@@ -183,6 +185,9 @@ def build_services(
         if capability.hospital_id in live.hospitals:
             interventions.set_capability(live, capability.hospital_id, capability.capability, False)
     live.on_decision(log.record)
+    from app.db.notifications import HospitalNotificationLog
+
+    live.on_decision(HospitalNotificationLog(log._engine, live).record)
 
     runner = LiveRunner(live, settings.speed)
     model = model or _language_model(settings)

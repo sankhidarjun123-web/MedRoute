@@ -46,7 +46,7 @@ function remember(key: string, value: string): void {
  * Event kinds worth interrupting the user for. Routine ones are left out, and the guided
  * demo's commentary has its own caption over the map.
  */
-const TOAST_KINDS = new Set(['reroute', 'incident', 'arrival', 'care', 'ready'])
+const TOAST_KINDS = new Set(['case', 'reroute', 'incident', 'arrival', 'care', 'ready'])
 
 interface LiveStore {
   state: StateOut | null

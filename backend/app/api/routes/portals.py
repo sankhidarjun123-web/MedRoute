@@ -19,6 +19,7 @@ from app.db.models import (
     AmbulanceProfileRow,
     AmbulanceRow,
     HospitalCapabilityRow,
+    HospitalNotificationRow,
     HospitalRow,
 )
 from app.live import interventions
@@ -109,6 +110,36 @@ def get_hospital_resources(principal: HospitalUser, services: Svc):
         raise HTTPException(status_code=403, detail="This account has no hospital assigned.")
     with Session(services.log._engine) as session:
         result = _hospital_resources(session, hospital_id, services)
+    return {"success": True, "data": result, "error": None}
+
+
+@router.get("/hospital/notifications")
+def get_hospital_notifications(principal: HospitalUser, services: Svc):
+    """Return the durable patient and ambulance notices for this hospital only."""
+    hospital_id = principal.resource_id
+    if not hospital_id or hospital_id not in services.live.hospitals:
+        raise HTTPException(status_code=403, detail="This account has no hospital assigned.")
+    with Session(services.log._engine) as session:
+        rows = list(session.scalars(
+            select(HospitalNotificationRow)
+            .where(
+                HospitalNotificationRow.hospital_id == hospital_id,
+                HospitalNotificationRow.status.in_(("incoming", "ready", "arrived", "in_care")),
+            )
+            .order_by(HospitalNotificationRow.updated_at.desc(), HospitalNotificationRow.id.desc())
+            .limit(50)
+        ))
+        result = [{
+            "id": row.id,
+            "case_id": row.case_id,
+            "hospital_id": row.hospital_id,
+            "status": row.status,
+            "patient": row.patient,
+            "ambulance": row.ambulance,
+            "acuity": row.acuity,
+            "eta_min": row.eta_min,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        } for row in rows]
     return {"success": True, "data": result, "error": None}
 
 
