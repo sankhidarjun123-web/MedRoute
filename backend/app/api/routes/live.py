@@ -37,6 +37,7 @@ from app.domain.models import Patient, Vitals
 from app.domain.triage import rule_assessment
 from app.live import interventions
 from app.live.runner import SPEEDS
+from app.live.state import RESPONDING
 from app.live.world import CaseNotFound
 
 router = APIRouter(prefix="/api", tags=["live"])

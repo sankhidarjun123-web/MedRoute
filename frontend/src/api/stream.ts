@@ -1,7 +1,7 @@
 /** Keeps the store in step with the backend over one server-sent-events connection. */
 import { useEffect } from 'react'
 
-import { API_BASE_URL } from './client'
+import { api, API_BASE_URL } from './client'
 import type { FrameOut, StateOut } from './types'
 import { useLive } from '@/store/live'
 
@@ -34,8 +34,13 @@ export function useLiveStream(): void {
     const { applyState, applyFrame, setConnection } = useLive.getState()
     let source: EventSource | null = null
     let retry: number | undefined
+    let statePoll: number | undefined
     let attempts = 0
     let stopped = false
+
+    const syncState = (): void => {
+      void api.state().then(applyState).catch(() => {})
+    }
 
     const connect = (): void => {
       if (stopped) return
@@ -45,9 +50,12 @@ export function useLiveStream(): void {
       stream.onopen = () => {
         attempts = 0
         setConnection('open')
+        window.clearInterval(statePoll)
+        statePoll = undefined
       }
       stream.onerror = () => {
         setConnection('lost')
+        if (statePoll === undefined) statePoll = window.setInterval(syncState, 5000)
         if (stream.readyState !== EventSource.CLOSED) return // the browser is retrying by itself
         stream.close()
         const wait = RETRY_MS[Math.min(attempts, RETRY_MS.length - 1)]
@@ -64,10 +72,14 @@ export function useLiveStream(): void {
       })
     }
 
+    // Load an authenticated snapshot independently of SSE so a dropped stream cannot
+    // leave the hospital desk blank while EventSource retries.
+    syncState()
     connect()
     return () => {
       stopped = true
       window.clearTimeout(retry)
+      window.clearInterval(statePoll)
       source?.close()
     }
   }, [])

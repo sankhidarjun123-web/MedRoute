@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from sqlalchemy.orm import Session
 from fastapi.testclient import TestClient
 
@@ -98,9 +100,21 @@ def test_picked_up_patient_is_persisted_for_destination_hospital(
         session.refresh(doctor)
         token = issue_token(doctor, client.app.state.auth_secret)
 
+    stream = services.runner.subscribe()
+    services.changed()
+    event, state = stream.get_nowait()
+    services.runner.unsubscribe(stream)
+    assert event == "state"
+    assert any(item["id"] == case.id for item in json.loads(state)["cases"])
+
+    headers = {"Authorization": f"Bearer {token}"}
+    scoped_state = client.get("/api/state", headers=headers)
+    assert scoped_state.status_code == 200
+    assert any(item["id"] == case.id for item in scoped_state.json()["data"]["cases"])
+
     result = client.get(
         "/api/portal/hospital/notifications",
-        headers={"Authorization": f"Bearer {token}"},
+        headers=headers,
     )
     assert result.status_code == 200
     saved = result.json()["data"][0]
