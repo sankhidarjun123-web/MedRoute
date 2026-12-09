@@ -66,7 +66,7 @@ const children = [
     cwd: join(root, 'frontend'),
     stdio: 'inherit',
     shell: true, // npm is a .cmd file on Windows and needs a shell to run
-    env: { ...process.env, MEDROUTE_BACKEND: `http://127.0.0.1:${port}` },
+    env: { ...process.env, VITE_API_URL: `http://127.0.0.1:${port}` },
   }),
 ]
 

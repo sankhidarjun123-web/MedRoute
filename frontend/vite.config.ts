@@ -4,9 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-// Where the backend listens. Port 8000 is often taken by other software, so the project uses 8700.
-const BACKEND = process.env.MEDROUTE_BACKEND ?? 'https://medroute-u392.onrender.com'
-
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -14,16 +11,11 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // The dashboard talks to the backend through this proxy, so both share one origin.
-    proxy: { '/api': { target: BACKEND, changeOrigin: false } },
   },
   // The dashboard is served from the same computer it runs on, so one larger bundle
   // costs nothing; this keeps the build output free of a warning that does not apply.
   build: { chunkSizeWarningLimit: 900 },
-  preview: {
-    port: 4173,
-    proxy: { '/api': { target: BACKEND, changeOrigin: false } },
-  },
+  preview: { port: 4173 },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

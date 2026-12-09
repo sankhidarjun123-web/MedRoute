@@ -16,8 +16,10 @@ import type {
 import type { Evidence } from '@/features/evidence/types'
 
 const UNREACHABLE = "Can't reach the MedRoute server. Check that the backend is running."
-/** What a proxy answers when the server behind it is down. */
+/** Gateway errors returned when the backend is down. */
 const GATEWAY_ERRORS = new Set([502, 503, 504])
+const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? (localHost ? '' : 'https://medroute-u392.onrender.com')).replace(/\/$/, '')
 
 export class ApiError extends Error {
   readonly status: number
@@ -39,7 +41,7 @@ export function errorMessage(error: unknown): string {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
